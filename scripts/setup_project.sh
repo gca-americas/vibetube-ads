@@ -13,7 +13,13 @@
 set -euo pipefail
 
 PROJECT_FILE="$HOME/project_id.txt"
-printf '%s\n' "${VIBETUBE_EVENT:-aicampLA}" > "$HOME/vibetube_event.txt"
+EVENT_FILE="$HOME/vibetube_event.txt"
+DETECTED_EVENT="${VIBETUBE_EVENT:-}"
+if [ -z "$DETECTED_EVENT" ] && [ -f "$EVENT_FILE" ]; then
+    DETECTED_EVENT="$(tr -d '[:space:]' < "$EVENT_FILE" || true)"
+fi
+DETECTED_EVENT="${DETECTED_EVENT:-aicampLA}"
+printf '%s\n' "$DETECTED_EVENT" > "$EVENT_FILE"
 PREFIX="vibetube-"
 CREATE_ATTEMPTS=3      # fresh random ID per attempt; IDs are globally unique
 READY_TIMEOUT=120      # seconds to wait for a new project to be serveable

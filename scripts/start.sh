@@ -153,7 +153,11 @@ export VITE_GCP_PROJECT_ID="$DETECTED_PROJECT"
 
 # 1.5 Resolve Vibetube Event Code
 EVENT_FILE="$HOME/vibetube_event.txt"
-DETECTED_EVENT="${VIBETUBE_EVENT:-aicampLA}"
+DETECTED_EVENT="${VIBETUBE_EVENT:-}"
+if [ -z "$DETECTED_EVENT" ] && [ -f "$EVENT_FILE" ]; then
+  DETECTED_EVENT="$(tr -d '[:space:]' < "$EVENT_FILE" || true)"
+fi
+DETECTED_EVENT="${DETECTED_EVENT:-aicampLA}"
 
 printf '%s\n' "$DETECTED_EVENT" > "$EVENT_FILE"
 echo "ℹ️  Vibetube Event Code: $DETECTED_EVENT"
