@@ -58,9 +58,7 @@ if [ -z "$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/
         "  gcloud auth login"
 fi
 
-# ── 1 · reuse the project from a previous run ────────────────────────────────
-# The point of ~/project_id.txt is that a hiccup halfway through does not cost
-# you a second project. Read it before generating anything.
+# ── 1 · prefer the latest active gdp-event-* project, else reuse existing ─────
 project_is_usable() {
     local pid="$1"
     gcloud projects describe "$pid" --format='value(projectId)' >/dev/null 2>&1 || return 1
@@ -85,7 +83,8 @@ enable_required_apis() {
     fi
 }
 
-# ── 1 · prefer the latest active gdp-event-* project with billing enabled ────
+# Highest priority: always check for the latest active gdp-event-* project with
+# billing enabled before consulting ~/project_id.txt or active gcloud config.
 EVENT_PROJECTS="$(gcloud projects list \
     --filter="projectId:gdp-event-* AND lifecycleState:ACTIVE" \
     --sort-by="~createTime" \
@@ -106,6 +105,7 @@ if [ -n "$EVENT_PROJECTS" ]; then
     done <<< "$EVENT_PROJECTS"
 fi
 
+# Fallback: reuse ~/project_id.txt so a hiccup halfway through does not cost a second project.
 if [ -f "$PROJECT_FILE" ]; then
     EXISTING="$(tr -d '[:space:]' < "$PROJECT_FILE" || true)"
     if [ -n "$EXISTING" ]; then

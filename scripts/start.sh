@@ -77,7 +77,30 @@ fi
 PROJECT_FILE="$HOME/project_id.txt"
 DETECTED_PROJECT=""
 
-if [ -n "${GCP_PROJECT_ID:-}" ] && [ "$GCP_PROJECT_ID" != "(unset)" ]; then
+# Highest priority: always prefer the latest active gdp-event-* project with billing enabled
+if command -v gcloud &>/dev/null; then
+  EVENT_PROJECTS="$(gcloud projects list \
+    --filter="projectId:gdp-event-* AND lifecycleState:ACTIVE" \
+    --sort-by="~createTime" \
+    --format="value(projectId)" 2>/dev/null || true)"
+  if [ -n "$EVENT_PROJECTS" ]; then
+    while IFS= read -r CANDIDATE_EVENT_PROJECT; do
+      [ -n "$CANDIDATE_EVENT_PROJECT" ] || continue
+      if [ "$(gcloud billing projects describe "$CANDIDATE_EVENT_PROJECT" \
+              --format='value(billingEnabled)' 2>/dev/null || true)" = "True" ]; then
+        DETECTED_PROJECT="$CANDIDATE_EVENT_PROJECT"
+        printf '%s\n' "$DETECTED_PROJECT" > "$PROJECT_FILE"
+        gcloud config set project "$DETECTED_PROJECT" >/dev/null 2>&1 || true
+        echo "ℹ️  Using active event project: $DETECTED_PROJECT"
+        break
+      fi
+    done <<< "$EVENT_PROJECTS"
+  fi
+fi
+
+if [ -n "$DETECTED_PROJECT" ]; then
+  :
+elif [ -n "${GCP_PROJECT_ID:-}" ] && [ "$GCP_PROJECT_ID" != "(unset)" ]; then
   DETECTED_PROJECT="$GCP_PROJECT_ID"
 elif [ -f "$PROJECT_FILE" ] && [ -n "$(tr -d '[:space:]' < "$PROJECT_FILE" || true)" ]; then
   DETECTED_PROJECT="$(tr -d '[:space:]' < "$PROJECT_FILE")"
