@@ -85,6 +85,27 @@ enable_required_apis() {
     fi
 }
 
+# ── 1 · prefer the latest active gdp-event-* project with billing enabled ────
+EVENT_PROJECTS="$(gcloud projects list \
+    --filter="projectId:gdp-event-* AND lifecycleState:ACTIVE" \
+    --sort-by="~createTime" \
+    --format="value(projectId)" 2>/dev/null || true)"
+if [ -n "$EVENT_PROJECTS" ]; then
+    while IFS= read -r CANDIDATE_EVENT_PROJECT; do
+        [ -n "$CANDIDATE_EVENT_PROJECT" ] || continue
+        if [ "$(gcloud billing projects describe "$CANDIDATE_EVENT_PROJECT" \
+                --format='value(billingEnabled)' 2>/dev/null || true)" = "True" ]; then
+            printf '%s\n' "$CANDIDATE_EVENT_PROJECT" > "$PROJECT_FILE"
+            gcloud config set project "$CANDIDATE_EVENT_PROJECT" >/dev/null 2>&1
+            tick "using event project $CANDIDATE_EVENT_PROJECT (active, billing linked)"
+            enable_required_apis "$CANDIDATE_EVENT_PROJECT"
+            say "Project ready: $CANDIDATE_EVENT_PROJECT"
+            printf '  Next:  ./scripts/start.sh\n\n'
+            exit 0
+        fi
+    done <<< "$EVENT_PROJECTS"
+fi
+
 if [ -f "$PROJECT_FILE" ]; then
     EXISTING="$(tr -d '[:space:]' < "$PROJECT_FILE" || true)"
     if [ -n "$EXISTING" ]; then
