@@ -18,7 +18,7 @@ DETECTED_EVENT="${VIBETUBE_EVENT:-}"
 if [ -z "$DETECTED_EVENT" ] && [ -f "$EVENT_FILE" ]; then
     DETECTED_EVENT="$(tr -d '[:space:]' < "$EVENT_FILE" || true)"
 fi
-DETECTED_EVENT="${DETECTED_EVENT:-aicampLA}"
+DETECTED_EVENT="${DETECTED_EVENT:-GoogleBOG}"
 printf '%s\n' "$DETECTED_EVENT" > "$EVENT_FILE"
 PREFIX="vibetube-"
 CREATE_ATTEMPTS=3      # fresh random ID per attempt; IDs are globally unique

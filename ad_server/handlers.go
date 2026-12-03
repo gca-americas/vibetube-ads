@@ -69,7 +69,7 @@ func getVibetubeEvent() string {
 			}
 		}
 	}
-	return "aicampLA"
+	return "GoogleBOG"
 }
 
 func getCampaignStatePath() string {

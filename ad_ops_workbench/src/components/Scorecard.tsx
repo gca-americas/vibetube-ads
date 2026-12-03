@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
   CheckCircle2, DollarSign, Eye, 
   RotateCcw, Sparkles, ArrowRight, RefreshCw,
@@ -51,7 +51,7 @@ export default function Scorecard({
   // Vibetube Ad Shipping State
   const [campaignConfig, setCampaignConfig] = useState<any>(null);
   const [gcpProjectId, setGcpProjectId] = useState<string>(import.meta.env.VITE_GCP_PROJECT_ID || '');
-  const [vibetubeEvent, setVibetubeEvent] = useState<string>(import.meta.env.VITE_VIBETUBE_EVENT || 'aicampLA');
+  const [vibetubeEvent, setVibetubeEvent] = useState<string>(import.meta.env.VITE_VIBETUBE_EVENT || 'GoogleBOG');
   const [isShipperOpen, setIsShipperOpen] = useState(false);
   const [shippingStatus, setShippingStatus] = useState<'idle' | 'shipping' | 'success' | 'error'>('idle');
   const [shipSuccess, setShipSuccess] = useState<{ projectId: string; adId: string; showroomUrl: string } | null>(null);
@@ -59,7 +59,7 @@ export default function Scorecard({
 
   const [configLoaded, setConfigLoaded] = useState(false);
 
-  const fetchConfig = async () => {
+  const fetchConfig = useCallback(async () => {
     try {
       // 1. Check local storage first for instant zero-latency creative update
       try {
@@ -116,11 +116,12 @@ export default function Scorecard({
     } finally {
       setConfigLoaded(true);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    void activeLab;
     fetchConfig();
-  }, [activeLab]);
+  }, [activeLab, fetchConfig]);
 
   useEffect(() => {
     if (activeLab && activeLab !== 'scorecard') return;
@@ -370,6 +371,7 @@ export default function Scorecard({
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => navigate('console')}
             className="px-5 py-3 bg-overlay hover:bg-hairline text-fg font-semibold rounded-2xl text-sm border border-hairline transition-all shadow-md flex items-center gap-2 cursor-pointer"
           >
@@ -378,6 +380,7 @@ export default function Scorecard({
 
           {!attempt3 && (
             <button
+              type="button"
               onClick={() => navigate('flywheel')}
               className="px-5 py-3 bg-overlay hover:bg-hairline text-fg font-semibold rounded-2xl text-sm border border-hairline transition-all shadow-md flex items-center gap-2 cursor-pointer"
             >
@@ -387,6 +390,7 @@ export default function Scorecard({
           )}
 
           <button
+            type="button"
             onClick={() => navigate('campaigns')}
             className="px-6 py-3 bg-overlay hover:bg-hairline text-fg font-semibold rounded-2xl text-sm border border-hairline transition-all shadow-md flex items-center gap-2 cursor-pointer"
           >
@@ -395,6 +399,7 @@ export default function Scorecard({
           </button>
 
           <button
+            type="button"
             onClick={handleShipAdToVibetube}
             disabled={shippingStatus === 'shipping'}
             className="px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-semibold rounded-2xl text-sm transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
@@ -597,6 +602,7 @@ export default function Scorecard({
             </div>
 
             <button
+              type="button"
               onClick={() => navigate('flywheel')}
               className="w-full py-2.5 bg-cyan-100 hover:bg-cyan-200 dark:bg-vibe-cyan/15 dark:hover:bg-vibe-cyan/25 text-cyan-950 dark:text-vibe-cyan border border-cyan-300 dark:border-vibe-cyan/30 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
@@ -711,12 +717,14 @@ export default function Scorecard({
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
+              type="button"
               onClick={handleOpenShipper}
               className="flex-1 sm:flex-initial px-4 py-2.5 bg-card hover:bg-hairline text-fg font-semibold rounded-xl text-xs border border-hairline transition-all cursor-pointer"
             >
               {t('scorecard.configureTarget')}
             </button>
             <button
+              type="button"
               onClick={handleShipAdToVibetube}
               disabled={shippingStatus === 'shipping'}
               className="flex-1 sm:flex-initial px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-semibold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
