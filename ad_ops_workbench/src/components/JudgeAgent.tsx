@@ -5,6 +5,7 @@ import {
   Copy, Lock, FileText, Lightbulb
 } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
+import { localizedDiagramSrc } from '../i18n';
 import PythonCodeHighlight from './PythonCodeHighlight';
 import MarkdownCodeHighlight from './MarkdownCodeHighlight';
 
@@ -299,7 +300,7 @@ function loadStep6Checkpoint() {
 }
 
 export default function JudgeAgent({ navigate }: { navigate: (v: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [checkpoint] = useState(() => loadStep6Checkpoint());
   const [judgeCode, setJudgeCode] = useState<string>(checkpoint?.judgeCode || INITIAL_JUDGE_CODE);
   const [activeStepTab, setActiveStepTab] = useState<StepId>(checkpoint?.activeStepTab || 'tool');
@@ -481,7 +482,7 @@ export default function JudgeAgent({ navigate }: { navigate: (v: string) => void
       {/* 1. Judge Agent Workflow Overview (Visual Image Diagram) */}
       <div className="rounded-3xl overflow-hidden border border-hairline bg-[#FDFBF7] dark:bg-slate-950/40 p-6 md:p-8 shadow-xl flex flex-col items-center justify-center">
         <img
-          src="/judge-agent-architecture.png"
+          src={localizedDiagramSrc('/judge-agent-architecture.png', i18n.resolvedLanguage)}
           alt={t('judgeAgent.diagramAlt')}
           className="w-full max-w-4xl max-h-[460px] object-contain mx-auto rounded-xl drop-shadow-md"
         />

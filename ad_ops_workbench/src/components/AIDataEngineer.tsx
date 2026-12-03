@@ -6,6 +6,7 @@ import {
   Copy, Play, RefreshCw, Terminal, Lock, FileCode2, Lightbulb, MessageSquare, Clock,
 } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
+import { localizedDiagramSrc } from '../i18n';
 import PythonCodeHighlight from './PythonCodeHighlight';
 
 type ToolId = 'get_campaign_info' | 'a2a_bigquery' | 'deploy_bidding_policy';
@@ -378,7 +379,7 @@ function loadStep4Checkpoint() {
 }
 
 export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: string) => void; activeLab?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [checkpoint] = useState(() => loadStep4Checkpoint());
 
   const [agentCode, setAgentCode] = useState<string>(checkpoint?.agentCode || INITIAL_AGENT_CODE);
@@ -674,7 +675,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
       {/* 1. System Architecture Overview (Visual Diagram & Product Logos) */}
       <div className="rounded-3xl overflow-hidden border border-hairline bg-[#FDFBF7] dark:bg-slate-950/40 p-6 md:p-8 shadow-xl flex flex-col items-center justify-center">
         <img
-          src="/adk-agent-architecture.png"
+          src={localizedDiagramSrc('/adk-agent-architecture.png', i18n.resolvedLanguage)}
           alt={t('aiDataEngineer.architectureAlt')}
           className="w-full max-w-4xl max-h-[460px] object-contain mx-auto rounded-xl drop-shadow-md"
         />
