@@ -13,7 +13,13 @@
 set -euo pipefail
 
 PROJECT_FILE="$HOME/project_id.txt"
-printf '%s\n' "${VIBETUBE_EVENT:-aicampLA}" > "$HOME/vibetube_event.txt"
+EVENT_FILE="$HOME/vibetube_event.txt"
+DETECTED_EVENT="${VIBETUBE_EVENT:-}"
+if [ -z "$DETECTED_EVENT" ] && [ -f "$EVENT_FILE" ]; then
+    DETECTED_EVENT="$(tr -d '[:space:]' < "$EVENT_FILE" || true)"
+fi
+DETECTED_EVENT="${DETECTED_EVENT:-aicampLA}"
+printf '%s\n' "$DETECTED_EVENT" > "$EVENT_FILE"
 PREFIX="vibetube-"
 CREATE_ATTEMPTS=3      # fresh random ID per attempt; IDs are globally unique
 READY_TIMEOUT=120      # seconds to wait for a new project to be serveable
@@ -58,9 +64,7 @@ if [ -z "$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/
         "  gcloud auth login"
 fi
 
-# ── 1 · reuse the project from a previous run ────────────────────────────────
-# The point of ~/project_id.txt is that a hiccup halfway through does not cost
-# you a second project. Read it before generating anything.
+# ── 1 · prefer the latest active gdp-event-* project, else reuse existing ─────
 project_is_usable() {
     local pid="$1"
     gcloud projects describe "$pid" --format='value(projectId)' >/dev/null 2>&1 || return 1
@@ -85,6 +89,29 @@ enable_required_apis() {
     fi
 }
 
+# Highest priority: always check for the latest active gdp-event-* project with
+# billing enabled before consulting ~/project_id.txt or active gcloud config.
+EVENT_PROJECTS="$(gcloud projects list \
+    --filter="projectId:gdp-event-* AND lifecycleState:ACTIVE" \
+    --sort-by="~createTime" \
+    --format="value(projectId)" 2>/dev/null || true)"
+if [ -n "$EVENT_PROJECTS" ]; then
+    while IFS= read -r CANDIDATE_EVENT_PROJECT; do
+        [ -n "$CANDIDATE_EVENT_PROJECT" ] || continue
+        if [ "$(gcloud billing projects describe "$CANDIDATE_EVENT_PROJECT" \
+                --format='value(billingEnabled)' 2>/dev/null || true)" = "True" ]; then
+            printf '%s\n' "$CANDIDATE_EVENT_PROJECT" > "$PROJECT_FILE"
+            gcloud config set project "$CANDIDATE_EVENT_PROJECT" >/dev/null 2>&1
+            tick "using event project $CANDIDATE_EVENT_PROJECT (active, billing linked)"
+            enable_required_apis "$CANDIDATE_EVENT_PROJECT"
+            say "Project ready: $CANDIDATE_EVENT_PROJECT"
+            printf '  Next:  ./scripts/start.sh\n\n'
+            exit 0
+        fi
+    done <<< "$EVENT_PROJECTS"
+fi
+
+# Fallback: reuse ~/project_id.txt so a hiccup halfway through does not cost a second project.
 if [ -f "$PROJECT_FILE" ]; then
     EXISTING="$(tr -d '[:space:]' < "$PROJECT_FILE" || true)"
     if [ -n "$EXISTING" ]; then
