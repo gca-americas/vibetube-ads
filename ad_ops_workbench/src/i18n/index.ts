@@ -22,6 +22,17 @@ function resourcesFor(code: string) {
 
 export type LanguageCode = (typeof LANGUAGES)[number]['code'];
 
+const DIAGRAM_SUFFIX: Partial<Record<LanguageCode, string>> = {
+  'es-419': '_es',
+  'pt-BR': '_pt_br',
+};
+
+export function localizedDiagramSrc(basePath: string, language?: string): string {
+  const suffix = language ? DIAGRAM_SUFFIX[language as LanguageCode] : undefined;
+  if (!suffix) return basePath;
+  return basePath.replace(/(\.[^.]+)$/, `${suffix}$1`);
+}
+
 const SUPPORTED = LANGUAGES.map(l => l.code) as string[];
 
 // Map browser locales like "es-ES" or "pt" to the closest supported variant.

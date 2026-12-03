@@ -6,6 +6,7 @@ import {
   Sparkles, Workflow, Lightbulb
 } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
+import { localizedDiagramSrc } from '../i18n';
 import PythonCodeHighlight from './PythonCodeHighlight';
 import Simulator from './Simulator';
 
@@ -228,7 +229,7 @@ function loadStep7Checkpoint() {
 }
 
 export default function OptimizationFlywheel({ navigate, activeLab }: { navigate: (v: string) => void; activeLab?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [checkpoint] = useState(() => loadStep7Checkpoint());
   const [workflowCode, setWorkflowCode] = useState<string>(checkpoint?.workflowCode || INITIAL_WORKFLOW_CODE);
   const [activeStepTab, setActiveStepTab] = useState<StepId>(checkpoint?.activeStepTab || 'initial_sequence');
@@ -544,7 +545,7 @@ export default function OptimizationFlywheel({ navigate, activeLab }: { navigate
       {/* 1. ADK 2.0 Cyclic Workflow Diagram */}
       <div className="rounded-3xl overflow-hidden border border-hairline bg-[#FDFBF7] dark:bg-slate-950/40 p-6 md:p-8 shadow-xl flex flex-col items-center justify-center">
         <img
-          src="/adk_workflow_diagram.png"
+          src={localizedDiagramSrc('/adk_workflow_diagram.png', i18n.resolvedLanguage)}
           alt={t('optimizationFlywheel.diagramAlt')}
           className="w-full max-w-4xl max-h-[460px] object-contain mx-auto rounded-xl drop-shadow-md"
         />
