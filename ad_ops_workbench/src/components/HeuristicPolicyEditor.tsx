@@ -51,7 +51,7 @@ export default function HeuristicPolicyEditor({ activeLab, className = '' }: Heu
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [validation, setValidation] = useState<ValidationResult>({
     valid: true,
-    message: 'Python syntax & compute_bid signature valid',
+    message: t('heuristicPolicyEditor.syntaxValidated'),
   });
 
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

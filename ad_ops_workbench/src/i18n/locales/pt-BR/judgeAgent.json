@@ -26,7 +26,7 @@
     "promptExplanations": {
       "persona": {
         "title": "Persona de juiz adversarial",
-        "description": "Orienta o Gemini a avaliar a viabilidade microeconômica sem viés de confirmação do autor, isolando as armadilhas econômicas que o Gerador deixa passar."
+        "description": "Orienta o Gemini a avaliar a viabilidade microeconômica sem viés de confirmação do autor, isolando as armadilhas econômicas que o Bidding Agent deixa passar."
       },
       "telemetry": {
         "title": "Inspeção de telemetria multidimensional",
@@ -119,7 +119,7 @@
       }
     },
     "ctaTitle": "Judge Agent montado e verificado",
-    "ctaBody": "Agora conecte o Generator Agent e o Judge Agent no grafo de otimização em malha fechada.",
+    "ctaBody": "Agora conecte o Bidding Agent e o Judge Agent no grafo de otimização em malha fechada.",
     "ctaButton": "Ir para a Etapa 7: Loop de Otimização",
     "ctaPending": "Escolha uma política candidata acima e clique em <strong>Executar Judge Agent</strong> para simular o desempenho nos leilões e verificar a telemetria da crítica."
   }

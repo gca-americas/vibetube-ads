@@ -75,7 +75,7 @@ You have access to tools to gather campaign context, explore historical
 telemetry, and deploy code:
 - \`get_campaign_info()\`: Retrieves active campaign configuration parameters
   (total budget, flight duration in hours, and maximum bid ceiling).
-- \`data_agent_toolset\`: Queries Google Cloud's BigQuery Data Engineering Agent
+- \`data_agent_toolset\`: Queries Google Cloud's Conversational Analytics
   (\`projects/vibeflix-sandbox/locations/global/dataAgents/vibetube-bq-agent\`)
   to explore historical auction telemetry, market prices, and win rates.
 - \`deploy_bidding_policy(python_code, strategy_summary)\`: Deploys the
@@ -143,7 +143,7 @@ const TOOLS_CONFIG: Record<ToolId, ToolDetail> = {
   a2a_bigquery: {
     id: 'a2a_bigquery',
     boxLabel: 'data_agent_toolset',
-    targetLabel: 'BigQuery Data Engineering Agent',
+    targetLabel: 'Conversational Analytics',
     themeColor: 'cyan',
     targetSystem: 'Google Cloud Gemini Data Analytics & BigQuery Warehouse',
     toolCodeFilename: 'lib/tools.py',
@@ -157,7 +157,7 @@ credentials, _ = google.auth.default(
 )
 cred_config = DataAgentCredentialsConfig(credentials=credentials)
 
-# 2. Bind to Google Cloud BigQuery Data Engineering Agent endpoint
+# 2. Bind to Google Cloud Conversational Analytics endpoint
 tool_config = DataAgentToolConfig(
     api_endpoint="https://geminidataanalytics.googleapis.com",
     location="global",
@@ -806,8 +806,8 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                   ? 'md:grid-cols-3'
                   : 'md:grid-cols-2 lg:grid-cols-4'
               }`}>
-                {tool.toolCodeExplanations.map((item, idx) => (
-                  <div key={idx} className="p-4 bg-card rounded-2xl border border-hairline shadow-sm space-y-1.5">
+                {tool.toolCodeExplanations.map((item) => (
+                  <div key={item} className="p-4 bg-card rounded-2xl border border-hairline shadow-sm space-y-1.5">
                     <h5 className="text-sm font-semibold text-fg flex items-center gap-2">
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                         tool.themeColor === 'emerald'
@@ -954,8 +954,8 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
 
             {/* Help bubble components underneath code block */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2">
-              {PROMPT_SPEC_EXPLANATIONS.map((item, idx) => (
-                <div key={idx} className="p-4 bg-card rounded-2xl border border-hairline shadow-sm space-y-1.5">
+              {PROMPT_SPEC_EXPLANATIONS.map((item) => (
+                <div key={item} className="p-4 bg-card rounded-2xl border border-hairline shadow-sm space-y-1.5">
                   <h5 className="text-sm font-semibold text-fg flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
                     {t(`aiDataEngineer.explanations.${item}.title`)}
@@ -1128,6 +1128,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={handleCopyCli}
                     className="px-3.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -1171,6 +1172,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                   <span>{errorMessage}</span>
                 </div>
                 <button
+                  type="button"
                   onClick={handleRunAgent}
                   className="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-700 dark:text-red-300 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0"
                 >
@@ -1202,6 +1204,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                   ) : completed ? (
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={handleRunAgent}
                         className="px-4 py-2.5 bg-overlay hover:bg-hairline text-fg text-sm font-semibold rounded-xl border border-hairline transition-all flex items-center gap-2 cursor-pointer shadow-sm"
                       >
@@ -1209,6 +1212,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                         <span>{t('aiDataEngineer.reExecute')}</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => navigate('adk_eval')}
                         className="px-6 py-2.5 bg-vibe-cyan hover:bg-vibe-cyan/90 text-black font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer"
                       >
@@ -1218,6 +1222,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                     </div>
                   ) : (
                     <button
+                      type="button"
                       onClick={handleRunAgent}
                       className="px-6 py-2.5 bg-vibe-cyan hover:bg-vibe-cyan/90 text-black font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer"
                     >
@@ -1296,7 +1301,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                   )}
                 </div>
 
-                {/* Step 2: BigQuery Data Agent Tool Call */}
+                {/* Step 2: Conversational Analytics Tool Call */}
                 <div className={`p-5 rounded-2xl border transition-all space-y-3 ${
                   stepStatus[2] === 'running'
                     ? 'bg-vibe-cyan/10 border-vibe-cyan text-fg shadow-md step-active-cyan ring-1 ring-vibe-cyan/40'
@@ -1578,6 +1583,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
 
                   <div className="flex justify-end">
                     <button
+                      type="button"
                       onClick={() => navigate('adk_eval')}
                       className="px-6 py-3 bg-vibe-cyan hover:bg-vibe-cyan/90 text-black font-bold text-sm rounded-xl transition-all shadow-md cursor-pointer flex items-center gap-2 shrink-0"
                     >

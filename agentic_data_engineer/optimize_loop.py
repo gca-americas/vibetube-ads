@@ -3,28 +3,33 @@
 import json
 from pathlib import Path
 
+from agent import root_agent
 from google.adk import Event, Workflow
 from google.adk.runners import InMemoryRunner
 from google.genai import types
-
-from agent import root_agent
 from judge_agent import judge_agent
 from lib.simulator import load_policy_from_code, run_simulation
 
 POLICY_PATH = Path(__file__).resolve().parent / "policies" / "agent_bidding_policy.py"
-HISTORY_PATH = Path(__file__).resolve().parent / "policies" / "optimization_history.json"
+HISTORY_PATH = (
+    Path(__file__).resolve().parent / "policies" / "optimization_history.json"
+)
 
 INITIAL_PROMPT = (
     "Synthesize an initial bidding policy for Round 1 of the optimization flywheel. "
-    "Retrieve active campaign constraints and analyze historical auction telemetry to formulate a baseline strategy. "
-    "Keep this initial candidate straightforward so the Simulation Judge can evaluate baseline market behavior and recommend algorithmic calibrations."
+    "Retrieve active campaign constraints and analyze historical auction telemetry "
+    "to formulate a baseline strategy. "
+    "Keep this initial candidate straightforward so the Judge Agent can evaluate "
+    "baseline market behavior and recommend algorithmic calibrations."
 )
 
 ROUND_RECORDS: list[dict] = []
 MAX_ROUNDS: int = 3
 
 
-def _save_history(completed: bool = False, current_round: int = 0, current_phase: str = "idle"):
+def _save_history(
+    completed: bool = False, current_round: int = 0, current_phase: str = "idle"
+):
     try:
         champion_score = None
         champion_script = ""
@@ -59,12 +64,12 @@ def ask_agent(agent, prompt: str) -> str:
     session = runner.session_service.create_session_sync(
         app_name=runner.app_name, user_id="optimizer"
     )
-    message = types.Content(
-        role="user", parts=[types.Part.from_text(text=prompt)]
-    )
+    message = types.Content(role="user", parts=[types.Part.from_text(text=prompt)])
 
     response_text = ""
-    for event in runner.run(user_id="optimizer", session_id=session.id, new_message=message):
+    for event in runner.run(
+        user_id="optimizer", session_id=session.id, new_message=message
+    ):
         if event.content and event.content.parts:
             for part in event.content.parts:
                 if part.text:
@@ -72,32 +77,39 @@ def ask_agent(agent, prompt: str) -> str:
     return response_text
 
 
-def generator(generator_prompt: str = INITIAL_PROMPT, round: int = 1):
-    """Prompts the Generator Agent to synthesize a bidding policy."""
-    print(f"\n--- [Round {round}] Generator Agent Synthesizing Policy ---", flush=True)
+def bidding_agent(bidding_prompt: str = INITIAL_PROMPT, round: int = 1):
+    """Prompts the Bidding Agent to synthesize a bidding policy."""
+    print(f"\n--- [Round {round}] Bidding Agent Synthesizing Policy ---", flush=True)
     _save_history(completed=False, current_round=round, current_phase="generator_turn")
-    ask_agent(root_agent, generator_prompt)
+    ask_agent(root_agent, bidding_prompt)
 
     if not POLICY_PATH.exists():
         raise FileNotFoundError(
-            f"Generator agent did not deploy policy to {POLICY_PATH}. "
+            f"Bidding Agent did not deploy policy to {POLICY_PATH}. "
             "Ensure root_agent called deploy_bidding_policy tool."
         )
     candidate_code = POLICY_PATH.read_text(encoding="utf-8")
     yield Event(state={"candidate_code": candidate_code, "round": round})
 
 
-def simulation_judge(candidate_code: str, round: int):
-    """Stress-tests policy in 600,000 auctions and obtains critic feedback."""
+def judge(candidate_code: str, round: int):
+    """Stress-tests policy in 600,000 auctions and obtains Judge Agent feedback."""
     market_seed = [42, 142, 242, 342][min(round - 1, 3)]
-    print(f"--- [Round {round}] Simulation Judge Evaluating Policy (Market Seed {market_seed}) ---", flush=True)
-    _save_history(completed=False, current_round=round, current_phase="judge_evaluating")
+    print(
+        f"--- [Round {round}] Judge Agent Evaluating Policy "
+        f"(Market Seed {market_seed}) ---",
+        flush=True,
+    )
+    _save_history(
+        completed=False, current_round=round, current_phase="judge_evaluating"
+    )
 
     # 1. Simulate in market physics
     policy_func = load_policy_from_code(candidate_code)
     sim = run_simulation(policy_func, seed=market_seed)
     print(
-        f"Round {round} Score: {sim.yield_score:.1f}/100 | Spend: ${sim.total_spend:.2f} | Impressions: {sim.total_impressions:,}",
+        f"Round {round} Score: {sim.yield_score:.1f}/100 | "
+        f"Spend: ${sim.total_spend:.2f} | Impressions: {sim.total_impressions:,}",
         flush=True,
     )
 
@@ -112,10 +124,16 @@ def simulation_judge(candidate_code: str, round: int):
     judge_critique = ask_agent(judge_agent, critique_prompt)
 
     is_champion = sim.yield_score >= 99.5
+    phase_label = (
+        "Champion Convergence" if is_champion else "Algorithmic Refinement"
+    )
     record = {
         "round": round,
-        "title": f"Round {round}: {'Champion Convergence' if is_champion else 'Algorithmic Refinement'}",
-        "policySummary": f"Yield Score: {sim.yield_score:.1f}/100 | Win Rate: {sim.overall_win_rate:.1f}% | Market Seed: {market_seed}",
+        "title": f"Round {round}: {phase_label}",
+        "policySummary": (
+            f"Yield Score: {sim.yield_score:.1f}/100 | "
+            f"Win Rate: {sim.overall_win_rate:.1f}% | Market Seed: {market_seed}"
+        ),
         "score": round_score(sim.yield_score),
         "impressions": f"{sim.total_impressions:,}",
         "spend": f"${sim.total_spend:.2f} ({sim.budget_utilization_pct:.1f}%)",
@@ -146,26 +164,36 @@ def round_score(val: float) -> float:
 def router(last_score: float, round: int):
     """Branches to 'ship' if target reached, otherwise loops to 'improve'."""
     if last_score >= 99.5:
-        print(f"\n🎯 Target yield score reached ({last_score:.1f}/100)! Routing -> SHIP", flush=True)
+        print(
+            f"\n🎯 Target yield score reached ({last_score:.1f}/100)! Routing -> SHIP",
+            flush=True,
+        )
         yield Event(route="ship")
     elif round >= MAX_ROUNDS:
-        print(f"\n⏹️ Max round budget reached ({round}/{MAX_ROUNDS}). Routing -> SHIP", flush=True)
+        print(
+            f"\n⏹️ Max round budget reached ({round}/{MAX_ROUNDS}). Routing -> SHIP",
+            flush=True,
+        )
         yield Event(route="ship")
     else:
-        print(f"\n📈 Score {last_score:.1f}/100 below target. Routing -> IMPROVE", flush=True)
+        print(
+            f"\n📈 Score {last_score:.1f}/100 below target. Routing -> IMPROVE",
+            flush=True,
+        )
         yield Event(route="improve")
 
 
-def proposer(recommendations: str, round: int):
-    """Mutates generator prompt with the Judge's critique for the next turn."""
-    print(f"--- Proposer Node: Evolving Prompt for Round {round + 1} ---", flush=True)
+def refiner(recommendations: str, round: int):
+    """Refines the Bidding Agent prompt with the Judge Agent's critique."""
+    print(f"--- Refiner Node: Refining Prompt for Round {round + 1} ---", flush=True)
     next_prompt = (
         f"Synthesize an improved bidding policy for the campaign.\n\n"
-        f"Previous Simulation Judge Critique & Recommendations:\n"
+        f"Previous Judge Agent Critique & Recommendations:\n"
         f"{recommendations}\n\n"
-        f"Goal: Maximize total impressions won by pacing budget across the campaign flight without exhausting capital prematurely."
+        f"Goal: Maximize total impressions won by pacing budget across the "
+        f"campaign flight without exhausting capital prematurely."
     )
-    yield Event(state={"generator_prompt": next_prompt, "round": round + 1})
+    yield Event(state={"bidding_prompt": next_prompt, "round": round + 1})
 
 
 def done(candidate_code: str, last_score: float):
@@ -181,24 +209,34 @@ def done(candidate_code: str, last_score: float):
         best["status"] = "champion"
         best["title"] = f"Round {best['round']}: Crowned Champion Algorithm"
         winning_code = best.get("candidate_code") or candidate_code
-        winning_score = best.get("score") if best.get("score") is not None else last_score
+        winning_score = (
+            float(best["score"]) if best.get("score") is not None else last_score
+        )
         winning_round_num = best.get("round", len(ROUND_RECORDS))
 
     POLICY_PATH.write_text(winning_code, encoding="utf-8")
     print(
-        f"✨ Successfully deployed champion policy from Round {winning_round_num} (Score: {winning_score:.1f}/100) to {POLICY_PATH.name}",
+        f"✨ Successfully deployed champion policy from Round {winning_round_num} "
+        f"(Score: {winning_score:.1f}/100) to {POLICY_PATH.name}",
         flush=True,
     )
-    _save_history(completed=True, current_round=len(ROUND_RECORDS), current_phase="converged")
-    yield Event(message=f"Champion deployed from Round {winning_round_num} with score {winning_score}")
+    _save_history(
+        completed=True, current_round=len(ROUND_RECORDS), current_phase="converged"
+    )
+    yield Event(
+        message=(
+            f"Champion deployed from Round {winning_round_num} "
+            f"with score {winning_score}"
+        )
+    )
 
 
 workflow = Workflow(
     name="yield_optimization_flywheel",
     edges=[
-        ("START", generator, simulation_judge, router),
-        (router, {"improve": proposer, "ship": done}),
-        (proposer, generator),  # <-- Cyclic Return Edge back to Generator
+        ("START", bidding_agent, judge, router),
+        (router, {"improve": refiner, "ship": done}),
+        (refiner, bidding_agent),  # <-- Cyclic Return Edge back to Bidding Agent
     ],
 )
 
@@ -228,7 +266,9 @@ def main():
     initial_message = types.Content(
         role="user", parts=[types.Part.from_text(text="start")]
     )
-    for event in runner.run(user_id="optimizer", session_id=session.id, new_message=initial_message):
+    for event in runner.run(
+        user_id="optimizer", session_id=session.id, new_message=initial_message
+    ):
         pass
 
 

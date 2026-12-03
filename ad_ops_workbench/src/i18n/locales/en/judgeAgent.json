@@ -26,7 +26,7 @@
     "promptExplanations": {
       "persona": {
         "title": "Adversarial Judge Persona",
-        "description": "Directs Gemini to evaluate microeconomic viability with zero author confirmation bias, isolating economic traps that the Generator misses."
+        "description": "Directs Gemini to evaluate microeconomic viability with zero author confirmation bias, isolating economic traps that the Bidding Agent misses."
       },
       "telemetry": {
         "title": "Multi-Dimensional Telemetry Inspection",
@@ -119,7 +119,7 @@
       }
     },
     "ctaTitle": "Judge Agent Assembled & Verified",
-    "ctaBody": "Now wire the Generator Agent and Judge Agent together into the closed-loop optimization graph.",
+    "ctaBody": "Now wire the Bidding Agent and Judge Agent together into the closed-loop optimization graph.",
     "ctaButton": "Proceed to Step 7: Optimization Loop",
     "ctaPending": "Select a candidate policy above and click <strong>Run Judge Agent</strong> to simulate auction performance and verify critique telemetry."
   }

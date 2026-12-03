@@ -71,7 +71,7 @@ const RAW_TRACE_EVENTS: RawTraceEvent[] = [
     },
     summaryNode: (
       <div className="text-purple-950 dark:text-purple-200 text-xs sm:text-sm pl-2 italic">
-        "Goal: inspect campaign constraints (budget, ceiling) -&gt; query BigQuery Data Agent for daypart market prices -&gt; formulate dynamic compute_bid formula -&gt; deploy via deploy_bidding_policy. Next action: call get_campaign_info()."
+        "Goal: inspect campaign constraints (budget, ceiling) -&gt; query Conversational Analytics for daypart market prices -&gt; formulate dynamic compute_bid formula -&gt; deploy via deploy_bidding_policy. Next action: call get_campaign_info()."
       </div>
     ),
     rawJson: {
@@ -80,7 +80,7 @@ const RAW_TRACE_EVENTS: RawTraceEvent[] = [
       timestamp: '2026-09-04T11:42:01.840Z',
       elapsed_ms: 820,
       role: 'model',
-      thought: 'Goal: inspect campaign constraints (budget, ceiling) -> query BigQuery Data Agent for daypart market prices -> formulate dynamic compute_bid formula -> deploy via deploy_bidding_policy. Next action: call get_campaign_info().',
+      thought: 'Goal: inspect campaign constraints (budget, ceiling) -> query Conversational Analytics for daypart market prices -> formulate dynamic compute_bid formula -> deploy via deploy_bidding_policy. Next action: call get_campaign_info().',
       tokens: {
         thought_tokens: 94,
       },
@@ -194,7 +194,7 @@ const RAW_TRACE_EVENTS: RawTraceEvent[] = [
   {
     id: 6,
     badgeLabel: 'EVENT 6',
-    title: 'TOOL_RESPONSE (BigQuery Analytics Agent)',
+    title: 'TOOL_RESPONSE (Conversational Analytics)',
     timestamp: 'T+00:04.820',
     meta: '2,510ms | Rows: 600,000',
     accent: {
@@ -373,7 +373,6 @@ const EVAL_LOG_PART_3 = `
 
 [LLM-AS-A-JUDGE] Multi-sample evaluation across Google Enterprise Agent Platform...
   ✓ Tool Trajectory: Pass (1.00 / 1.00) - Required tools executed in correct sequence (in_order)
-  ✓ Code Guardrails: Pass (1.00 / 1.00) - AST syntax valid, ceiling clamped to max_bid_ceiling
   ✓ Semantic Match:  Pass (0.98 / 1.00) - Policy correctly implements dynamic budget pacing`;
 
 const EVAL_LOG_PART_4 = `
@@ -421,11 +420,14 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
   };
 
   useEffect(() => {
-    return () => clearAllTimeouts();
+    return () => {
+      timeoutsRef.current.forEach(clearTimeout);
+      timeoutsRef.current = [];
+    };
   }, []);
 
   useEffect(() => {
-    if (terminalRef.current) {
+    if (evalOutput && terminalRef.current) {
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
     }
   }, [evalOutput]);
@@ -587,6 +589,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('cat session_recording_trace.jsonl', 'trace_cat')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -697,6 +700,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                     <span className="font-bold text-slate-900 dark:text-slate-100">{t('adkEval.trace.extractTitle')}</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleCopy('adk eval_set create . vibetube_campaign_eval_set', 'eval_set_create')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -755,6 +759,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('cat eval/adk_eval_set.json', 'benchmark_cat')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -883,6 +888,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('cat eval/eval_config.json', 'rubric_cat')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -947,7 +953,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                     <div className="flex items-center justify-between pb-1">
                       <span className="text-slate-950 dark:text-white font-bold">"final_response"</span>
                       <span className="text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
-                        {t('adkEval.rubric.evaluatedByCriteria23')}
+                        {t('adkEval.rubric.evaluatedByCriteria2')}
                       </span>
                     </div>
                     <div className="text-emerald-950 dark:text-emerald-200 pl-2 text-xs leading-relaxed">
@@ -1053,6 +1059,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('adk eval . eval/adk_eval_set.json --config_file_path eval/eval_config.json --print_detailed_results', 'eval_run')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -1093,6 +1100,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
               </div>
 
               <button
+                type="button"
                 onClick={handleRunEval}
                 disabled={isEvalRunning}
                 className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
@@ -1128,7 +1136,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
               </div>
               <div className="rounded-2xl border border-slate-300 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-900 p-5 text-xs sm:text-sm font-mono text-slate-900 dark:text-slate-200 overflow-x-auto shadow-inner leading-relaxed min-h-[160px]">
                 <pre ref={terminalRef} className="whitespace-pre">
-                  {evalOutput || `$ adk eval . eval/adk_eval_set.json --config_file_path eval/eval_config.json --print_detailed_results\n\n[READY] Click "Run adk eval" to start the evaluation pipeline.`}
+                  {evalOutput || `$ adk eval . eval/adk_eval_set.json --config_file_path eval/eval_config.json --print_detailed_results\n\n${t('adkEval.execution.terminalReady')}`}
                 </pre>
               </div>
             </div>
@@ -1282,6 +1290,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
 
               {evalCompleted && (
                 <button
+                  type="button"
                   onClick={() => navigate('judge_agent')}
                   className="px-6 py-2.5 bg-vibe-cyan hover:bg-vibe-cyan/90 text-black font-semibold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 animate-rise"
                 >

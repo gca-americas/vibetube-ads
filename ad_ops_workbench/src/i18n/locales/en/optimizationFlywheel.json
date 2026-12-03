@@ -8,15 +8,15 @@
     "hints": {
       "initial_sequence": "In workflow.py above, add the linear pipeline sequence to the edges list:",
       "conditional_branching": "In workflow.py above, add dynamic conditional branching from the router to the edges list:",
-      "cyclic_return": "In workflow.py above, close the feedback loop from proposer back to generator:"
+      "cyclic_return": "In workflow.py above, close the feedback loop from refiner back to bidding_agent:"
     },
     "details": {
       "initial_sequence": {
         "filename": "ADK Concept 1: Linear Pipeline Sequence",
         "explanations": [
-          { "title": "Linear Execution Pipeline", "description": "Chains \"START\" directly to generator, simulation_judge, and router in an ordered tuple, executing each node in strict sequence." },
+          { "title": "Linear Execution Pipeline", "description": "Chains \"START\" directly to bidding_agent, judge, and router in an ordered tuple, executing each node in strict sequence." },
           { "title": "State Passing via Events", "description": "Each node yields Event(state={...}) dictionaries containing candidate_code and last_score, automatically passed to downstream nodes." },
-          { "title": "Actor-to-Judge Evaluation", "description": "Passes synthesized bidding policy code directly into the Simulation Judge for 24-hour market flight stress-testing." }
+          { "title": "Bidding Agent to Judge Agent Evaluation", "description": "Passes synthesized bidding policy code directly into the Judge Agent for 24-hour market flight stress-testing." }
         ]
       },
       "conditional_branching": {
@@ -30,15 +30,15 @@
       "cyclic_return": {
         "filename": "ADK Concept 3: Cyclic Feedback Loop",
         "explanations": [
-          { "title": "Closing the Loop", "description": "Directs execution from the proposer node back into the generator, forming an autonomous Actor-Critic iterative refinement cycle." },
-          { "title": "Critique Mutation", "description": "The proposer node incorporates the Judge's root-cause diagnostics and recommendations into the next round's generator prompt." },
+          { "title": "Closing the Loop", "description": "Directs execution from the refiner node back into bidding_agent, forming an autonomous Actor-Critic iterative refinement cycle." },
+          { "title": "Critique Refinement", "description": "The refiner node incorporates the Judge Agent's root-cause diagnostics and recommendations into the next round's Bidding Agent prompt." },
           { "title": "Autonomous Convergence", "description": "The cycle repeats without manual intervention until the router confirms the synthesized policy meets the production quality threshold." }
         ]
       }
     },
     "phases": {
       "idle": "idle",
-      "generator_turn": "generator turn",
+      "generator_turn": "bidding agent turn",
       "passing_to_judge": "passing to judge",
       "judge_evaluating": "judge evaluating",
       "feedback_loop": "feedback loop",
@@ -50,7 +50,7 @@
       "launchFailed": "Failed to launch optimization loop."
     },
     "diagramAlt": "ADK 2.0 Cyclic Optimization Workflow Architecture",
-    "diagramCaption": "<strong>ADK 2.0 Cyclic Optimization Workflow:</strong> The Generator Agent and Simulation Judge are wired into an autonomous cyclic execution graph with conditional branching, refining candidate bidding policies until the yield score exceeds the champion threshold.",
+    "diagramCaption": "<strong>ADK 2.0 Cyclic Optimization Workflow:</strong> The Bidding Agent and Judge Agent are wired into an autonomous cyclic execution graph with conditional branching, refining candidate bidding policies until the yield score exceeds the champion threshold.",
     "assemblyTitle": "ADK 2.0 Workflow Edge Assembly",
     "assemblySubtitle": "Wire linear sequences, dynamic branching, and cyclic feedback loops into the edges array",
     "statusLabel": "Status:",
@@ -87,7 +87,7 @@
     "runningPhase": "Running Flywheel (Round {{round}} · {{phase}})...",
     "replay": "Replay Optimization Flywheel",
     "launch": "Launch Optimization Flywheel",
-    "synthesizing": "ADK 2.0 Generator Agent is synthesizing candidate policy and passing to Simulation Judge...",
+    "synthesizing": "ADK 2.0 Bidding Agent is synthesizing candidate policy and passing to Judge Agent...",
     "simulatingAuctions": "Simulating auctions across dayparts and market shocks.",
     "notRunYet": "The optimization loop has not run yet. Click <strong>\"Launch Optimization Flywheel\"</strong> above to begin.",
     "table": {

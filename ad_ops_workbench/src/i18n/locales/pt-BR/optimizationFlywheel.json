@@ -8,15 +8,15 @@
     "hints": {
       "initial_sequence": "No workflow.py acima, adicione a sequência linear do pipeline à lista edges:",
       "conditional_branching": "No workflow.py acima, adicione a ramificação condicional dinâmica a partir do router à lista edges:",
-      "cyclic_return": "No workflow.py acima, feche o ciclo de feedback do proposer de volta para o generator:"
+      "cyclic_return": "No workflow.py acima, feche o ciclo de feedback do refiner de volta para o bidding_agent:"
     },
     "details": {
       "initial_sequence": {
         "filename": "Conceito ADK 1: Sequência linear de pipeline",
         "explanations": [
-          { "title": "Pipeline de execução linear", "description": "Encadeia \"START\" diretamente com generator, simulation_judge e router em uma tupla ordenada, executando cada nó em sequência estrita." },
+          { "title": "Pipeline de execução linear", "description": "Encadeia \"START\" diretamente com bidding_agent, judge e router em uma tupla ordenada, executando cada nó em sequência estrita." },
           { "title": "Passagem de estado por eventos", "description": "Cada nó emite dicionários Event(state={...}) com candidate_code e last_score, repassados automaticamente aos nós seguintes." },
-          { "title": "Avaliação do ator pelo juiz", "description": "Envia o código da política de lances gerada diretamente ao Simulation Judge para um teste de estresse de 24 horas de mercado." }
+          { "title": "Avaliação do Bidding Agent pelo Judge Agent", "description": "Envia o código da política de lances gerada diretamente ao Judge Agent para um teste de estresse de 24 horas de mercado." }
         ]
       },
       "conditional_branching": {
@@ -30,15 +30,15 @@
       "cyclic_return": {
         "filename": "Conceito ADK 3: Loop de feedback cíclico",
         "explanations": [
-          { "title": "Fechando o loop", "description": "Direciona a execução do nó proposer de volta ao generator, formando um ciclo autônomo de refinamento iterativo Actor-Critic." },
-          { "title": "Mutação pela crítica", "description": "O nó proposer incorpora o diagnóstico de causa raiz e as recomendações do Judge no prompt do generator da próxima rodada." },
+          { "title": "Fechando o loop", "description": "Direciona a execução do nó refiner de volta ao bidding_agent, formando um ciclo autônomo de refinamento iterativo Actor-Critic." },
+          { "title": "Refinamento pela crítica", "description": "O nó refiner incorpora o diagnóstico de causa raiz e as recomendações do Judge Agent no prompt do Bidding Agent da próxima rodada." },
           { "title": "Convergência autônoma", "description": "O ciclo se repete sem intervenção manual até que o router confirme que a política gerada atinge o padrão de qualidade de produção." }
         ]
       }
     },
     "phases": {
       "idle": "ocioso",
-      "generator_turn": "vez do gerador",
+      "generator_turn": "vez do Bidding Agent",
       "passing_to_judge": "enviando ao juiz",
       "judge_evaluating": "juiz avaliando",
       "feedback_loop": "loop de feedback",
@@ -50,7 +50,7 @@
       "launchFailed": "Não foi possível iniciar o loop de otimização."
     },
     "diagramAlt": "Arquitetura do workflow de otimização cíclica do ADK 2.0",
-    "diagramCaption": "<strong>Workflow de otimização cíclica do ADK 2.0:</strong> o Generator Agent e o Simulation Judge estão conectados em um grafo de execução cíclico e autônomo com ramificação condicional, refinando as políticas de lances candidatas até que o yield score ultrapasse o limite de campeã.",
+    "diagramCaption": "<strong>Workflow de otimização cíclica do ADK 2.0:</strong> o Bidding Agent e o Judge Agent estão conectados em um grafo de execução cíclico e autônomo com ramificação condicional, refinando as políticas de lances candidatas até que o yield score ultrapasse o limite de campeã.",
     "assemblyTitle": "Montagem das arestas do workflow do ADK 2.0",
     "assemblySubtitle": "Conecte sequências lineares, ramificação dinâmica e loops de feedback cíclicos no array edges",
     "statusLabel": "Status:",
@@ -87,7 +87,7 @@
     "runningPhase": "Executando o loop (rodada {{round}} · {{phase}})...",
     "replay": "Repetir o loop de otimização",
     "launch": "Iniciar o loop de otimização",
-    "synthesizing": "O Generator Agent do ADK 2.0 está gerando uma política candidata e enviando ao Simulation Judge...",
+    "synthesizing": "O Bidding Agent do ADK 2.0 está gerando uma política candidata e enviando ao Judge Agent...",
     "simulatingAuctions": "Simulando leilões em diferentes faixas horárias e choques de mercado.",
     "notRunYet": "O loop de otimização ainda não foi executado. Clique em <strong>\"Iniciar o loop de otimização\"</strong> acima para começar.",
     "table": {

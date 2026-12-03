@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next';
+import { localizedDiagramSrc } from '../i18n';
 import TelemetryQueries from './TelemetryQueries';
 import BigQueryAgentPrompts from './BigQueryAgentPrompts';
 import HeuristicPolicyEditor from './HeuristicPolicyEditor';
@@ -10,13 +11,13 @@ interface ManualPolicyProps {
 }
 
 export default function ManualPolicy({ navigate, activeLab }: ManualPolicyProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className="animate-rise pb-24 space-y-8 max-w-6xl mx-auto">
       {/* 1. BigQuery Telemetry Architecture Diagram */}
       <div className="rounded-3xl overflow-hidden border border-hairline bg-[#FDFBF7] dark:bg-slate-950/40 p-6 md:p-8 shadow-xl flex flex-col items-center justify-center">
         <img
-          src="/bigquery-2-tier.png"
+          src={localizedDiagramSrc('/bigquery-2-tier.png', i18n.resolvedLanguage)}
           alt={t('manualPolicy.imageAlt')}
           className="w-full max-w-4xl max-h-[460px] object-contain mx-auto rounded-xl drop-shadow-md"
         />

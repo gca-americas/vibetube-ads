@@ -26,7 +26,7 @@
     "promptExplanations": {
       "persona": {
         "title": "Rol de juez adversarial",
-        "description": "Indica a Gemini que evalúe la viabilidad microeconómica sin sesgo de confirmación del autor, detectando las trampas económicas que el Generador pasa por alto."
+        "description": "Indica a Gemini que evalúe la viabilidad microeconómica sin sesgo de confirmación del autor, detectando las trampas económicas que el Bidding Agent pasa por alto."
       },
       "telemetry": {
         "title": "Inspección de telemetría multidimensional",
@@ -119,7 +119,7 @@
       }
     },
     "ctaTitle": "Judge Agent armado y verificado",
-    "ctaBody": "Ahora conecta el Generator Agent y el Judge Agent en el grafo de optimización de lazo cerrado.",
+    "ctaBody": "Ahora conecta el Bidding Agent y el Judge Agent en el grafo de optimización de lazo cerrado.",
     "ctaButton": "Ir al Paso 7: Ciclo de Optimización",
     "ctaPending": "Elige una política candidata y haz clic en <strong>Ejecutar Judge Agent</strong> para simular el desempeño en subastas y verificar la telemetría de la crítica."
   }
