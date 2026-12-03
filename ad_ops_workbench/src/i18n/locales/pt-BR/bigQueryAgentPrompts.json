@@ -1,11 +1,11 @@
 {
   "bigQueryAgentPrompts": {
-    "title": "Prompts para o agente de engenharia de dados do BigQuery",
+    "title": "Prompts para o Conversational Analytics",
     "instructionsBefore": "Para usar o agente, abra o BigQuery Studio e clique no botão",
     "instructionsAfter": "na barra de navegação superior do console. Copie e cole qualquer prompt abaixo para explorar a telemetria:",
     "chatButtonAlt": "Botão de chat do BigQuery Studio",
     "openStudio": "Abrir o BigQuery Studio",
-    "copyTitle": "Copiar prompt para o agente do BigQuery",
+    "copyTitle": "Copiar prompt para o Conversational Analytics",
     "copied": "Prompt copiado!",
     "copy": "Copiar prompt",
     "prompts": {

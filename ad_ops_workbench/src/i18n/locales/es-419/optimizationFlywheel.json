@@ -8,15 +8,15 @@
     "hints": {
       "initial_sequence": "En workflow.py (arriba), agrega la secuencia lineal del pipeline a la lista edges:",
       "conditional_branching": "En workflow.py (arriba), agrega la ramificación condicional dinámica desde el router a la lista edges:",
-      "cyclic_return": "En workflow.py (arriba), cierra el ciclo de retroalimentación del proposer de regreso al generator:"
+      "cyclic_return": "En workflow.py (arriba), cierra el ciclo de retroalimentación del refiner de regreso a bidding_agent:"
     },
     "details": {
       "initial_sequence": {
         "filename": "Concepto ADK 1: Secuencia lineal de pipeline",
         "explanations": [
-          { "title": "Pipeline de ejecución lineal", "description": "Encadena \"START\" directamente con generator, simulation_judge y router en una tupla ordenada, ejecutando cada nodo en estricto orden." },
+          { "title": "Pipeline de ejecución lineal", "description": "Encadena \"START\" directamente con bidding_agent, judge y router en una tupla ordenada, ejecutando cada nodo en estricto orden." },
           { "title": "Paso de estado mediante eventos", "description": "Cada nodo emite diccionarios Event(state={...}) con candidate_code y last_score, que se pasan automáticamente a los nodos siguientes." },
-          { "title": "Evaluación del Generador al Juez", "description": "Envía el código de la política de pujas generada directamente al Simulation Judge para someterlo a una prueba de estrés de 24 horas de mercado." }
+          { "title": "Evaluación del Bidding Agent al Judge Agent", "description": "Envía el código de la política de pujas generada directamente al Judge Agent para someterlo a una prueba de estrés de 24 horas de mercado." }
         ]
       },
       "conditional_branching": {
@@ -30,15 +30,15 @@
       "cyclic_return": {
         "filename": "Concepto ADK 3: Ciclo de retroalimentación",
         "explanations": [
-          { "title": "Cerrar el ciclo", "description": "Dirige la ejecución del nodo proposer de regreso al generator, formando un ciclo autónomo de refinamiento iterativo Actor-Critic." },
-          { "title": "Refinamiento basado en la crítica", "description": "El nodo proposer incorpora el diagnóstico de causa raíz y las recomendaciones del Judge en el prompt del generator de la siguiente ronda." },
+          { "title": "Cerrar el ciclo", "description": "Dirige la ejecución del nodo refiner de regreso a bidding_agent, formando un ciclo autónomo de refinamiento iterativo Actor-Critic." },
+          { "title": "Refinamiento basado en la crítica", "description": "El nodo refiner incorpora el diagnóstico de causa raíz y las recomendaciones del Judge Agent en el prompt del Bidding Agent de la siguiente ronda." },
           { "title": "Convergencia autónoma", "description": "El ciclo se repite sin intervención manual hasta que el router confirma que la política generada cumple el umbral de calidad de producción." }
         ]
       }
     },
     "phases": {
       "idle": "inactivo",
-      "generator_turn": "turno del generador",
+      "generator_turn": "turno del Bidding Agent",
       "passing_to_judge": "enviando al juez",
       "judge_evaluating": "juez evaluando",
       "feedback_loop": "retroalimentación",
@@ -50,7 +50,7 @@
       "launchFailed": "No se pudo iniciar el ciclo de optimización."
     },
     "diagramAlt": "Arquitectura del workflow de optimización cíclica de ADK 2.0",
-    "diagramCaption": "<strong>Workflow de optimización cíclica de ADK 2.0:</strong> el Generator Agent y el Simulation Judge están conectados en un grafo de ejecución cíclico y autónomo con ramificación condicional, que refina las políticas de pujas candidatas hasta que el yield score supera el umbral objetivo.",
+    "diagramCaption": "<strong>Workflow de optimización cíclica de ADK 2.0:</strong> el Bidding Agent y el Judge Agent están conectados en un grafo de ejecución cíclico y autónomo con ramificación condicional, que refina las políticas de pujas candidatas hasta que el yield score supera el umbral objetivo.",
     "assemblyTitle": "Ensamblado de conexiones del workflow de ADK 2.0",
     "assemblySubtitle": "Conecta secuencias lineales, ramificación dinámica y ciclos de retroalimentación en el arreglo edges",
     "statusLabel": "Estado:",
@@ -87,7 +87,7 @@
     "runningPhase": "Ejecutando el ciclo (ronda {{round}} · {{phase}})...",
     "replay": "Repetir el ciclo de optimización",
     "launch": "Iniciar el ciclo de optimización",
-    "synthesizing": "El Generator Agent de ADK 2.0 está generando una política candidata y enviándola al Simulation Judge...",
+    "synthesizing": "El Bidding Agent de ADK 2.0 está generando una política candidata y enviándola al Judge Agent...",
     "simulatingAuctions": "Simulando subastas en distintas franjas horarias y choques de mercado.",
     "notRunYet": "El ciclo de optimización aún no se ha ejecutado. Haz clic en <strong>\"Iniciar el ciclo de optimización\"</strong> arriba para comenzar.",
     "table": {

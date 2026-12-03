@@ -75,7 +75,7 @@ You have access to tools to gather campaign context, explore historical
 telemetry, and deploy code:
 - \`get_campaign_info()\`: Retrieves active campaign configuration parameters
   (total budget, flight duration in hours, and maximum bid ceiling).
-- \`data_agent_toolset\`: Queries Google Cloud's BigQuery Data Engineering Agent
+- \`data_agent_toolset\`: Queries Google Cloud's Conversational Analytics
   (\`projects/vibeflix-sandbox/locations/global/dataAgents/vibetube-bq-agent\`)
   to explore historical auction telemetry, market prices, and win rates.
 - \`deploy_bidding_policy(python_code, strategy_summary)\`: Deploys the
@@ -143,7 +143,7 @@ const TOOLS_CONFIG: Record<ToolId, ToolDetail> = {
   a2a_bigquery: {
     id: 'a2a_bigquery',
     boxLabel: 'data_agent_toolset',
-    targetLabel: 'BigQuery Data Engineering Agent',
+    targetLabel: 'Conversational Analytics',
     themeColor: 'cyan',
     targetSystem: 'Google Cloud Gemini Data Analytics & BigQuery Warehouse',
     toolCodeFilename: 'lib/tools.py',
@@ -157,7 +157,7 @@ credentials, _ = google.auth.default(
 )
 cred_config = DataAgentCredentialsConfig(credentials=credentials)
 
-# 2. Bind to Google Cloud BigQuery Data Engineering Agent endpoint
+# 2. Bind to Google Cloud Conversational Analytics endpoint
 tool_config = DataAgentToolConfig(
     api_endpoint="https://geminidataanalytics.googleapis.com",
     location="global",
@@ -1296,7 +1296,7 @@ export default function AIDataEngineer({ navigate, activeLab }: { navigate: (v: 
                   )}
                 </div>
 
-                {/* Step 2: BigQuery Data Agent Tool Call */}
+                {/* Step 2: Conversational Analytics Tool Call */}
                 <div className={`p-5 rounded-2xl border transition-all space-y-3 ${
                   stepStatus[2] === 'running'
                     ? 'bg-vibe-cyan/10 border-vibe-cyan text-fg shadow-md step-active-cyan ring-1 ring-vibe-cyan/40'

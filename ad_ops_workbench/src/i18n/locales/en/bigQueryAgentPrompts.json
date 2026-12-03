@@ -1,11 +1,11 @@
 {
   "bigQueryAgentPrompts": {
-    "title": "BigQuery Data Engineering Agent Prompts",
+    "title": "Conversational Analytics Prompts",
     "instructionsBefore": "To engage the agent, open BigQuery Studio and click the",
     "instructionsAfter": "button in the top console navigation bar. Copy and paste any prompt below to explore telemetry:",
     "chatButtonAlt": "BigQuery Studio Chat button",
     "openStudio": "Open BigQuery Studio",
-    "copyTitle": "Copy prompt for BigQuery Agent",
+    "copyTitle": "Copy prompt for Conversational Analytics",
     "copied": "Copied Prompt!",
     "copy": "Copy Prompt",
     "prompts": {

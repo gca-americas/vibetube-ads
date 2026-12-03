@@ -6,10 +6,11 @@ from pathlib import Path
 from typing import Any
 
 import google.auth
+import requests
 from google.adk.tools.data_agent.config import DataAgentToolConfig
 from google.adk.tools.data_agent.credentials import DataAgentCredentialsConfig
 from google.adk.tools.data_agent.data_agent_toolset import DataAgentToolset
-import requests
+
 from .config import settings
 from .models import AuctionContext, CampaignInfo
 from .simulator import load_policy_from_code, run_simulation
@@ -75,10 +76,11 @@ def get_campaign_info() -> dict:
 
 
 def _patch_google_auth():
-    """Patches google.auth to prevent Cloud Shell metadata server token refresh failures."""
+    """Patches google.auth to prevent Cloud Shell metadata token refresh failures."""
     try:
         import datetime
         import subprocess
+
         import google.auth.compute_engine.credentials as ce_creds
 
         _orig_retrieve_info = ce_creds.Credentials._retrieve_info
@@ -122,7 +124,7 @@ def _patch_google_auth():
 
 _patch_google_auth()
 
-# Native ADK Data Agent Toolset connecting to Google Cloud's BigQuery Data Engineering Agent
+# Native ADK Data Agent Toolset connecting to Google Cloud's Conversational Analytics
 credentials, _ = google.auth.default(
     scopes=["https://www.googleapis.com/auth/cloud-platform"]
 )
@@ -143,7 +145,7 @@ def deploy_bidding_policy(python_code: str, strategy_summary: str) -> str:
     Performs deterministic pre-flight self-evaluation:
     1. AST syntax parsing & compute_bid signature verification.
     2. Dynamic execution smoke test against a sample AuctionContext.
-    If validation fails, returns rejection diagnostic feedback so the agent can self-correct.
+    If validation fails, returns rejection feedback so the agent can self-correct.
 
     Args:
         python_code: Complete Python script implementing compute_bid(context).
@@ -193,21 +195,24 @@ def deploy_bidding_policy(python_code: str, strategy_summary: str) -> str:
         test_bid = policy_func(dummy_context)
         if not isinstance(test_bid, (int, float)) or isinstance(test_bid, bool):
             rejection_msg = (
-                f"Deployment rejected: compute_bid returned type {type(test_bid).__name__} instead of float/int. "
+                f"Deployment rejected: compute_bid returned type "
+                f"{type(test_bid).__name__} instead of float/int. "
                 "Please ensure compute_bid(context) returns a numeric bid value."
             )
             logger.warning(rejection_msg)
             return rejection_msg
         if test_bid < 0:
             rejection_msg = (
-                f"Deployment rejected: compute_bid returned negative bid (${test_bid:.2f}). "
+                "Deployment rejected: compute_bid returned negative bid "
+                f"(${test_bid:.2f}). "
                 "Bids must be positive non-negative values."
             )
             logger.warning(rejection_msg)
             return rejection_msg
     except Exception as e:
         rejection_msg = (
-            f"Deployment rejected (Runtime error during pre-flight smoke test): {type(e).__name__}: {str(e)}. "
+            "Deployment rejected (Runtime error during pre-flight smoke test): "
+            f"{type(e).__name__}: {str(e)}. "
             "Please fix the script and call deploy_bidding_policy again."
         )
         logger.warning(rejection_msg)
@@ -276,4 +281,3 @@ def evaluate_policy(
             "effective_cpm": 0.0,
             "summary": f"Policy compilation/execution failed: {e}",
         }
-

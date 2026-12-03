@@ -30,7 +30,7 @@ from google.adk import Workflow
 
 from agent import root_agent
 from judge_agent import judge_agent
-from lib.nodes import generator, simulation_judge, router, proposer, done
+from lib.nodes import bidding_agent, judge, router, refiner, done
 
 workflow = Workflow(
     name="yield_optimization_flywheel",
@@ -43,14 +43,14 @@ from google.adk import Workflow
 
 from agent import root_agent
 from judge_agent import judge_agent
-from lib.nodes import generator, simulation_judge, router, proposer, done
+from lib.nodes import bidding_agent, judge, router, refiner, done
 
 workflow = Workflow(
     name="yield_optimization_flywheel",
     edges=[
-        ("START", generator, simulation_judge, router),
-        (router, {"improve": proposer, "ship": done}),
-        (proposer, generator),
+        ("START", bidding_agent, judge, router),
+        (router, {"improve": refiner, "ship": done}),
+        (refiner, bidding_agent),
     ],
 )`;
 
@@ -78,13 +78,13 @@ const STEP_TABS: StepTabItem[] = [
 
 const STEP_HINTS: Record<StepId, { code: string }> = {
   initial_sequence: {
-    code: '("START", generator, simulation_judge, router),',
+    code: '("START", bidding_agent, judge, router),',
   },
   conditional_branching: {
-    code: '(router, {"improve": proposer, "ship": done}),',
+    code: '(router, {"improve": refiner, "ship": done}),',
   },
   cyclic_return: {
-    code: '(proposer, generator),',
+    code: '(refiner, bidding_agent),',
   },
 };
 
@@ -100,17 +100,17 @@ interface StepDetails {
 
 const STEP_DETAILS: Record<StepId, StepDetails> = {
   initial_sequence: {
-    edgeLabel: '("START", generator, simulation_judge, router)',
+    edgeLabel: '("START", bidding_agent, judge, router)',
     codeSnippet: `# Pipeline Node Definitions:
-def generator(generator_prompt: str = INITIAL_PROMPT, round: int = 1):
-    """Prompts the Generator Agent to synthesize a bidding policy."""
-    ask_agent(root_agent, generator_prompt)
+def bidding_agent(bidding_prompt: str = INITIAL_PROMPT, round: int = 1):
+    """Prompts the Bidding Agent to synthesize a bidding policy."""
+    ask_agent(root_agent, bidding_prompt)
     candidate_code = POLICY_PATH.read_text(encoding="utf-8")
     yield Event(state={"candidate_code": candidate_code, "round": round})
 
 
-def simulation_judge(candidate_code: str, round: int):
-    """Stress-tests policy in 600,000 auctions and obtains critic feedback."""
+def judge(candidate_code: str, round: int):
+    """Stress-tests policy in 600,000 auctions and obtains Judge Agent feedback."""
     policy_func = load_policy_from_code(candidate_code)
     sim = run_simulation(policy_func, seed=42)
 
@@ -136,11 +136,11 @@ def simulation_judge(candidate_code: str, round: int):
 # 1. Linear Pipeline Sequence
 # In ADK, passing a tuple ("START", node1, node2, ...) chains execution sequentially:
 edges = [
-    ("START", generator, simulation_judge, router),
+    ("START", bidding_agent, judge, router),
 ]`,
   },
   conditional_branching: {
-    edgeLabel: '(router, {"improve": proposer, "ship": done})',
+    edgeLabel: '(router, {"improve": refiner, "ship": done})',
     codeSnippet: `# Dynamic Routing Logic inside router node:
 def router(last_score: float, round: int):
     if last_score >= 99.5:
@@ -148,34 +148,34 @@ def router(last_score: float, round: int):
     elif round >= MAX_ROUNDS:
         yield Event(route="ship")      # Round budget reached -> ship champion
     else:
-        yield Event(route="improve")   # Below target -> route to proposer
+        yield Event(route="improve")   # Below target -> route to refiner
 
 
 # 2. Conditional Routing Dictionary
 # Map router node outputs to destination nodes using a branch mapping dictionary:
 edges = [
-    ("START", generator, simulation_judge, router),
-    (router, {"improve": proposer, "ship": done}),
+    ("START", bidding_agent, judge, router),
+    (router, {"improve": refiner, "ship": done}),
 ]`,
   },
   cyclic_return: {
-    edgeLabel: '(proposer, generator)',
-    codeSnippet: `# In the proposer node, Judge feedback is injected into the next round prompt:
-def proposer(recommendations: str, round: int):
+    edgeLabel: '(refiner, bidding_agent)',
+    codeSnippet: `# In the refiner node, Judge Agent feedback is injected into the next round prompt:
+def refiner(recommendations: str, round: int):
     next_prompt = (
         f"Synthesize an improved bidding policy for the campaign.\\n\\n"
-        f"Previous Simulation Judge Critique & Recommendations:\\n{recommendations}\\n\\n"
+        f"Previous Judge Agent Critique & Recommendations:\\n{recommendations}\\n\\n"
         f"Goal: Maximize total impressions won by pacing budget across the campaign flight."
     )
-    yield Event(state={"generator_prompt": next_prompt, "round": round + 1})
+    yield Event(state={"bidding_prompt": next_prompt, "round": round + 1})
 
 
 # 3. Cyclic Return Loop
-# Connect the proposer node back to the generator node, creating an autonomous cycle:
+# Connect the refiner node back to the bidding_agent node, creating an autonomous cycle:
 edges = [
-    ("START", generator, simulation_judge, router),
-    (router, {"improve": proposer, "ship": done}),
-    (proposer, generator),  # <-- Cyclic return edge back to Generator
+    ("START", bidding_agent, judge, router),
+    (router, {"improve": refiner, "ship": done}),
+    (refiner, bidding_agent),  # <-- Cyclic return edge back to Bidding Agent
 ]`,
   },
 };
@@ -194,7 +194,7 @@ function checkInitialSequenceWired(code: string): boolean {
   const uncommented = stripComments(code);
   const edgesMatch = uncommented.match(/edges\s*=\s*\[([\s\S]*?)\]/);
   const targetText = edgesMatch ? edgesMatch[1] : uncommented;
-  return /\(\s*["']START["']\s*,\s*generator\s*,\s*simulation_judge\s*,\s*router\s*,?\s*\)/.test(targetText);
+  return /\(\s*["']START["']\s*,\s*bidding_agent\s*,\s*judge\s*,\s*router\s*,?\s*\)/.test(targetText);
 }
 
 function checkConditionalBranchingWired(code: string): boolean {
@@ -206,7 +206,7 @@ function checkConditionalBranchingWired(code: string): boolean {
   if (!dictMatch) return false;
   const dictContent = dictMatch[1];
 
-  const hasImprove = /["']improve["']\s*:\s*proposer/.test(dictContent);
+  const hasImprove = /["']improve["']\s*:\s*refiner/.test(dictContent);
   const hasShip = /["']ship["']\s*:\s*done/.test(dictContent);
   return hasImprove && hasShip;
 }
@@ -215,14 +215,21 @@ function checkCyclicReturnWired(code: string): boolean {
   const uncommented = stripComments(code);
   const edgesMatch = uncommented.match(/edges\s*=\s*\[([\s\S]*?)\]/);
   const targetText = edgesMatch ? edgesMatch[1] : uncommented;
-  return /\(\s*proposer\s*,\s*generator\s*,?\s*\)/.test(targetText);
+  return /\(\s*refiner\s*,\s*bidding_agent\s*,?\s*\)/.test(targetText);
 }
 
 function loadStep7Checkpoint() {
   try {
     const raw = localStorage.getItem('vibetube_checkpoint_step7');
     if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (
+      typeof parsed?.workflowCode === 'string' &&
+      /\b(simulation_judge|proposer)\b/.test(parsed.workflowCode)
+    ) {
+      return { ...parsed, workflowCode: INITIAL_WORKFLOW_CODE };
+    }
+    return parsed;
   } catch {
     return null;
   }
