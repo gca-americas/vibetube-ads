@@ -420,11 +420,14 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
   };
 
   useEffect(() => {
-    return () => clearAllTimeouts();
+    return () => {
+      timeoutsRef.current.forEach(clearTimeout);
+      timeoutsRef.current = [];
+    };
   }, []);
 
   useEffect(() => {
-    if (terminalRef.current) {
+    if (evalOutput && terminalRef.current) {
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
     }
   }, [evalOutput]);
@@ -586,6 +589,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('cat session_recording_trace.jsonl', 'trace_cat')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -696,6 +700,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                     <span className="font-bold text-slate-900 dark:text-slate-100">{t('adkEval.trace.extractTitle')}</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleCopy('adk eval_set create . vibetube_campaign_eval_set', 'eval_set_create')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -754,6 +759,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('cat eval/adk_eval_set.json', 'benchmark_cat')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -882,6 +888,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('cat eval/eval_config.json', 'rubric_cat')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -1052,6 +1059,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
                 </div>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleCopy('adk eval . eval/adk_eval_set.json --config_file_path eval/eval_config.json --print_detailed_results', 'eval_run')}
                     className="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white rounded-lg border border-slate-300 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer text-xs font-semibold"
                   >
@@ -1092,6 +1100,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
               </div>
 
               <button
+                type="button"
                 onClick={handleRunEval}
                 disabled={isEvalRunning}
                 className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
@@ -1281,6 +1290,7 @@ export default function ADKEval({ navigate }: { navigate: (v: string) => void })
 
               {evalCompleted && (
                 <button
+                  type="button"
                   onClick={() => navigate('judge_agent')}
                   className="px-6 py-2.5 bg-vibe-cyan hover:bg-vibe-cyan/90 text-black font-semibold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 animate-rise"
                 >

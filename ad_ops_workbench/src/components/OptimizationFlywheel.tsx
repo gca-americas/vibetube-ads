@@ -401,8 +401,12 @@ export default function OptimizationFlywheel({ navigate, activeLab }: { navigate
     return null;
   };
 
+  const fetchLiveHistoryRef = useRef(fetchLiveHistory);
+  fetchLiveHistoryRef.current = fetchLiveHistory;
+
   useEffect(() => {
-    fetchLiveHistory();
+    void activeLab;
+    fetchLiveHistoryRef.current();
     return () => {
       if (pollTimerRef.current) {
         clearInterval(pollTimerRef.current);
@@ -688,8 +692,8 @@ export default function OptimizationFlywheel({ navigate, activeLab }: { navigate
 
           {/* Help cards grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
-            {currentExplanations.map((item, idx) => (
-              <div key={idx} className="p-4 bg-card rounded-2xl border border-hairline shadow-sm space-y-1.5">
+            {currentExplanations.map((item) => (
+              <div key={item.title} className="p-4 bg-card rounded-2xl border border-hairline shadow-sm space-y-1.5">
                 <h5 className="text-sm font-semibold text-fg flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-vibe-cyan shrink-0" />
                   {item.title}
@@ -944,6 +948,7 @@ export default function OptimizationFlywheel({ navigate, activeLab }: { navigate
               </div>
 
               <button
+                type="button"
                 onClick={handleRunFlywheel}
                 disabled={isRunning}
                 className="px-6 py-2.5 bg-vibe-cyan hover:bg-vibe-cyan/90 text-black font-semibold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
@@ -1115,6 +1120,7 @@ export default function OptimizationFlywheel({ navigate, activeLab }: { navigate
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => {
                       const el = document.getElementById('champion-simulator');
                       el?.scrollIntoView({ behavior: 'smooth' });

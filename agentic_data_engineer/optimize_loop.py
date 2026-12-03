@@ -210,7 +210,7 @@ def done(candidate_code: str, last_score: float):
         best["title"] = f"Round {best['round']}: Crowned Champion Algorithm"
         winning_code = best.get("candidate_code") or candidate_code
         winning_score = (
-            best.get("score") if best.get("score") is not None else last_score
+            float(best["score"]) if best.get("score") is not None else last_score
         )
         winning_round_num = best.get("round", len(ROUND_RECORDS))
 

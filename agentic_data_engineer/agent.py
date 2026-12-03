@@ -138,7 +138,7 @@ async def run_cycle(emit_events: bool = True) -> dict:  # noqa: C901
                             elif isinstance(res_val, str) and "=" in res_val:
                                 import re
 
-                                parsed = {}
+                                parsed: dict[str, object] = {}
                                 for m in re.finditer(
                                     r"([a-zA-Z_]+)=('[^']*'|\"[^\"]*\"|[^\s,]+)",
                                     res_val,
@@ -281,6 +281,7 @@ async def run_cycle(emit_events: bool = True) -> dict:  # noqa: C901
                 }
             )
             raise
+    raise RuntimeError("Agent cycle failed after maximum attempts")
 
 
 def main():
