@@ -69,7 +69,7 @@ func getVibetubeEvent() string {
 			}
 		}
 	}
-	return "GoogleBOG"
+	return "GoogleBUE"
 }
 
 func getCampaignStatePath() string {
