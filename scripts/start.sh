@@ -157,7 +157,7 @@ DETECTED_EVENT="${VIBETUBE_EVENT:-}"
 if [ -z "$DETECTED_EVENT" ] && [ -f "$EVENT_FILE" ]; then
   DETECTED_EVENT="$(tr -d '[:space:]' < "$EVENT_FILE" || true)"
 fi
-DETECTED_EVENT="${DETECTED_EVENT:-GoogleBUE}"
+DETECTED_EVENT="${DETECTED_EVENT:-GoogleSAO}"
 
 printf '%s\n' "$DETECTED_EVENT" > "$EVENT_FILE"
 echo "ℹ️  Vibetube Event Code: $DETECTED_EVENT"
