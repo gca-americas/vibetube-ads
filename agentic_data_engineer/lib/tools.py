@@ -1,6 +1,7 @@
 """Tool definitions for Vibetube Bidding Agent."""
 
 import logging
+import math
 import textwrap
 from pathlib import Path
 from typing import Any
@@ -13,10 +14,11 @@ from google.adk.tools.data_agent.data_agent_toolset import DataAgentToolset
 
 from .config import settings
 from .models import AuctionContext, CampaignInfo
-from .simulator import load_policy_from_code, run_simulation
+from .simulator import load_policy_from_code, run_multi_simulation
 from .validator import validate_script
 
 logger = logging.getLogger("campaign_tools")
+EVAL_SEEDS: list[int] = [42, 142, 242]
 OUTPUT_POLICY_PATH = (
     Path(__file__).resolve().parent.parent / "policies" / "agent_bidding_policy.py"
 )
@@ -139,6 +141,92 @@ data_agent_toolset = DataAgentToolset(
 )
 
 
+def _run_smoke_tests(cleaned_code: str) -> str | None:
+    """Runs tick-0, mid-flight, and near-end-of-flight smoke checks on policy code."""
+    smoke_contexts = [
+        (
+            "tick-0",
+            AuctionContext(
+                daypart="late_night",
+                budget_remaining=2500.0,
+                hours_remaining=24.0,
+                max_bid_ceiling=10.0,
+                win_rate=0.5,
+                p90=0.9,
+                p90_history=[0.9],
+                win_rate_history=[],
+                active_bid_cpm=None,
+            ),
+        ),
+        (
+            "mid-flight",
+            AuctionContext(
+                daypart="morning",
+                budget_remaining=2500.0,
+                hours_remaining=24.0,
+                max_bid_ceiling=10.0,
+                win_rate=0.5,
+                p90=1.5,
+                p90_history=[1.4, 1.5],
+                win_rate_history=[0.5, 0.5],
+                active_bid_cpm=2.5,
+            ),
+        ),
+        (
+            "near-end-of-flight",
+            AuctionContext(
+                daypart="late_night",
+                budget_remaining=10.0,
+                hours_remaining=0.5,
+                max_bid_ceiling=10.0,
+                win_rate=0.4,
+                p90=1.2,
+                p90_history=[2.0, 1.2],
+                win_rate_history=[0.4, 0.4],
+                active_bid_cpm=1.5,
+            ),
+        ),
+    ]
+    try:
+        policy_func = load_policy_from_code(cleaned_code)
+    except Exception as e:
+        return (
+            "Deployment rejected (Runtime error loading policy during smoke test): "
+            f"{type(e).__name__}: {str(e)}. "
+            "Please fix the script and call deploy_bidding_policy again."
+        )
+
+    for scenario_name, smoke_context in smoke_contexts:
+        try:
+            test_bid = policy_func(smoke_context)
+        except Exception as e:
+            return (
+                f"Deployment rejected (Runtime error during {scenario_name} "
+                f"pre-flight smoke test): {type(e).__name__}: {str(e)}. "
+                "Please fix the script and call deploy_bidding_policy again."
+            )
+
+        if not isinstance(test_bid, (int, float)) or isinstance(test_bid, bool):
+            return (
+                f"Deployment rejected ({scenario_name} smoke test): compute_bid "
+                f"returned type {type(test_bid).__name__} instead of float/int. "
+                "Please ensure compute_bid(context) returns a numeric bid value."
+            )
+        if not math.isfinite(test_bid):
+            return (
+                f"Deployment rejected ({scenario_name} smoke test): compute_bid "
+                f"returned non-finite bid ({test_bid}). "
+                "Bids must be finite non-negative numbers."
+            )
+        if test_bid < 0:
+            return (
+                f"Deployment rejected ({scenario_name} smoke test): compute_bid "
+                f"returned negative bid (${test_bid:.2f}). "
+                "Bids must be positive non-negative values."
+            )
+    return None
+
+
 def deploy_bidding_policy(python_code: str, strategy_summary: str) -> str:
     """Validates and deploys the synthesized Python bidding policy script to disk.
 
@@ -178,45 +266,11 @@ def deploy_bidding_policy(python_code: str, strategy_summary: str) -> str:
         logger.warning(rejection_msg)
         return rejection_msg
 
-    # 2. Dynamic Smoke Test Execution with sample AuctionContext
-    try:
-        policy_func = load_policy_from_code(cleaned_code)
-        dummy_context = AuctionContext(
-            daypart="morning",
-            budget_remaining=2500.0,
-            hours_remaining=24.0,
-            max_bid_ceiling=10.0,
-            win_rate=0.5,
-            p90=1.5,
-            p90_history=[1.4, 1.5],
-            win_rate_history=[0.5, 0.5],
-            active_bid_cpm=2.5,
-        )
-        test_bid = policy_func(dummy_context)
-        if not isinstance(test_bid, (int, float)) or isinstance(test_bid, bool):
-            rejection_msg = (
-                f"Deployment rejected: compute_bid returned type "
-                f"{type(test_bid).__name__} instead of float/int. "
-                "Please ensure compute_bid(context) returns a numeric bid value."
-            )
-            logger.warning(rejection_msg)
-            return rejection_msg
-        if test_bid < 0:
-            rejection_msg = (
-                "Deployment rejected: compute_bid returned negative bid "
-                f"(${test_bid:.2f}). "
-                "Bids must be positive non-negative values."
-            )
-            logger.warning(rejection_msg)
-            return rejection_msg
-    except Exception as e:
-        rejection_msg = (
-            "Deployment rejected (Runtime error during pre-flight smoke test): "
-            f"{type(e).__name__}: {str(e)}. "
-            "Please fix the script and call deploy_bidding_policy again."
-        )
-        logger.warning(rejection_msg)
-        return rejection_msg
+    # 2. Dynamic Smoke Test Execution across tick-0, mid-flight, and near-end contexts
+    smoke_error = _run_smoke_tests(cleaned_code)
+    if smoke_error:
+        logger.warning(smoke_error)
+        return smoke_error
 
     cleaned_code = _wrap_long_lines(cleaned_code, max_len=88)
 
@@ -247,27 +301,40 @@ def evaluate_policy(
     flight_duration_hours: float = 24.0,
     max_bid_ceiling: float = 10.0,
 ) -> dict[str, Any]:
-    """Simulates candidate bidding policy across a 24-hour market flight in-memory."""
+    """Simulates candidate bidding policy across multi-seed 24-hour market flights."""
     try:
         policy_func = load_policy_from_code(policy_code)
-        result = run_simulation(
+        result = run_multi_simulation(
             policy_func,
+            seeds=EVAL_SEEDS,
             total_budget=total_budget,
             flight_duration_hours=flight_duration_hours,
             max_bid_ceiling=max_bid_ceiling,
         )
+        mean_impressions = int(round(result.mean_impressions))
+        budget_remaining = round(max(0.0, total_budget - result.mean_spend), 2)
+        budget_utilization_pct = (
+            round((min(total_budget, result.mean_spend) / total_budget) * 100.0, 1)
+            if total_budget > 0
+            else 0.0
+        )
+        effective_cpm = (
+            round((result.mean_spend / result.mean_impressions) * 1000.0, 2)
+            if result.mean_impressions > 0
+            else 0.0
+        )
         return {
             "status": "success",
-            "score": result.yield_score,
-            "impressions_won": result.total_impressions,
-            "total_spend": result.total_spend,
-            "budget_remaining": result.budget_remaining,
-            "budget_utilization_pct": result.budget_utilization_pct,
-            "effective_cpm": result.effective_cpm,
-            "hours_active": result.hours_active,
-            "exhausted_hour": result.exhausted_hour,
-            "overall_win_rate_pct": result.overall_win_rate,
-            "daypart_metrics": result.daypart_metrics,
+            "score": result.mean_yield_score,
+            "std_score": result.std_yield_score,
+            "seeds": list(EVAL_SEEDS),
+            "impressions_won": mean_impressions,
+            "total_spend": result.mean_spend,
+            "budget_remaining": budget_remaining,
+            "budget_utilization_pct": budget_utilization_pct,
+            "effective_cpm": effective_cpm,
+            "overall_win_rate_pct": result.mean_win_rate,
+            "flight_results": result.flight_results,
             "summary": result.summary_text,
         }
     except Exception as e:
