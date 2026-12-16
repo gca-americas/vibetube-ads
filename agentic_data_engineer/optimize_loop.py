@@ -8,7 +8,8 @@ from google.adk import Event, Workflow
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 from judge_agent import judge_agent
-from lib.simulator import load_policy_from_code, run_simulation
+from lib.simulator import load_policy_from_code, run_multi_simulation
+from lib.tools import EVAL_SEEDS
 
 POLICY_PATH = Path(__file__).resolve().parent / "policies" / "agent_bidding_policy.py"
 HISTORY_PATH = (
@@ -93,37 +94,50 @@ def bidding_agent(bidding_prompt: str = INITIAL_PROMPT, round: int = 1):
 
 
 def judge(candidate_code: str, round: int):
-    """Stress-tests policy in 600,000 auctions and obtains Judge Agent feedback."""
-    market_seed = [42, 142, 242, 342][min(round - 1, 3)]
+    """Stress-tests policy across multi-seed flights and gets Judge feedback."""
     print(
         f"--- [Round {round}] Judge Agent Evaluating Policy "
-        f"(Market Seed {market_seed}) ---",
+        f"(Multi-Flight Seeds {EVAL_SEEDS}) ---",
         flush=True,
     )
     _save_history(
         completed=False, current_round=round, current_phase="judge_evaluating"
     )
 
-    # 1. Simulate in market physics
+    # 1. Simulate in market physics across fixed multi-seed benchmark
     policy_func = load_policy_from_code(candidate_code)
-    sim = run_simulation(policy_func, seed=market_seed)
+    sim = run_multi_simulation(policy_func, seeds=EVAL_SEEDS)
+    total_budget = 2500.0
+    mean_impressions = int(sim.mean_impressions + 0.5)
+    budget_util_pct = (
+        (min(total_budget, sim.mean_spend) / total_budget) * 100.0
+        if total_budget > 0
+        else 0.0
+    )
+    ecpm = (
+        (sim.mean_spend / sim.mean_impressions) * 1000.0
+        if sim.mean_impressions > 0
+        else 0.0
+    )
     print(
-        f"Round {round} Score: {sim.yield_score:.1f}/100 | "
-        f"Spend: ${sim.total_spend:.2f} | Impressions: {sim.total_impressions:,}",
+        f"Round {round} Mean Score: {sim.mean_yield_score:.1f}/100 "
+        f"(±{sim.std_yield_score:.1f}) | "
+        f"Avg Spend: ${sim.mean_spend:.2f} | Avg Impressions: {mean_impressions:,}",
         flush=True,
     )
 
-    # 2. Ask Judge agent for root-cause critique
+    # 2. Ask Judge agent to call evaluate_policy and provide root-cause critique
     critique_prompt = (
-        f"Review the simulation results for this candidate bidding policy:\n"
+        f"Evaluate this candidate bidding policy using evaluate_policy and review "
+        f"its multi-flight simulation results (seeds {EVAL_SEEDS}):\n"
         f"{sim.summary_text}\n\n"
-        f"Daypart Performance Breakdown:\n{sim.daypart_metrics}\n\n"
-        f"Candidate Code:\n{candidate_code}\n\n"
+        f"Per-Flight Breakdown:\n{json.dumps(sim.flight_results, indent=2)}\n\n"
+        f"Candidate Code:\n```python\n{candidate_code}\n```\n\n"
         f"Provide root-cause diagnostics and concrete code recommendations."
     )
     judge_critique = ask_agent(judge_agent, critique_prompt)
 
-    is_champion = sim.yield_score >= 99.5
+    is_champion = sim.mean_yield_score >= 99.5
     phase_label = (
         "Champion Convergence" if is_champion else "Algorithmic Refinement"
     )
@@ -131,13 +145,14 @@ def judge(candidate_code: str, round: int):
         "round": round,
         "title": f"Round {round}: {phase_label}",
         "policySummary": (
-            f"Yield Score: {sim.yield_score:.1f}/100 | "
-            f"Win Rate: {sim.overall_win_rate:.1f}% | Market Seed: {market_seed}"
+            f"Mean Yield Score: {sim.mean_yield_score:.1f}/100 "
+            f"(±{sim.std_yield_score:.1f}) | "
+            f"Avg Win Rate: {sim.mean_win_rate:.1f}% | Seeds: {EVAL_SEEDS}"
         ),
-        "score": round_score(sim.yield_score),
-        "impressions": f"{sim.total_impressions:,}",
-        "spend": f"${sim.total_spend:.2f} ({sim.budget_utilization_pct:.1f}%)",
-        "ecpm": f"${sim.effective_cpm:.2f}",
+        "score": round_score(sim.mean_yield_score),
+        "impressions": f"{mean_impressions:,}",
+        "spend": f"${sim.mean_spend:.2f} ({budget_util_pct:.1f}%)",
+        "ecpm": f"${ecpm:.2f}",
         "diagnostics": sim.summary_text,
         "feedbackToGenerator": judge_critique,
         "status": "champion" if is_champion else "refining",
@@ -148,7 +163,7 @@ def judge(candidate_code: str, round: int):
 
     yield Event(
         state={
-            "last_score": sim.yield_score,
+            "last_score": sim.mean_yield_score,
             "diagnostics": sim.summary_text,
             "recommendations": judge_critique,
             "candidate_code": candidate_code,
@@ -183,13 +198,52 @@ def router(last_score: float, round: int):
         yield Event(route="improve")
 
 
-def refiner(recommendations: str, round: int):
-    """Refines the Bidding Agent prompt with the Judge Agent's critique."""
+def refiner(
+    candidate_code: str,
+    last_score: float,
+    diagnostics: str,
+    recommendations: str,
+    round: int,
+):
+    """Refines the Bidding Agent prompt anchored on the best policy so far."""
     print(f"--- Refiner Node: Refining Prompt for Round {round + 1} ---", flush=True)
+    best = (
+        max(ROUND_RECORDS, key=lambda r: r.get("score") or 0.0)
+        if ROUND_RECORDS
+        else None
+    )
+    anchor_code = (best.get("candidate_code") if best else None) or candidate_code
+    anchor_score = (
+        float(best["score"])
+        if best and best.get("score") is not None
+        else last_score
+    )
+    anchor_round = best.get("round", round) if best else round
+    anchor_diagnostics = (best.get("diagnostics") if best else None) or diagnostics
+
+    regression_note = ""
+    if best is not None and last_score < anchor_score:
+        regression_note = (
+            f"REGRESSION ALERT: Round {round} regressed to {last_score:.1f}/100 "
+            f"({diagnostics}), below the best policy so far from Round {anchor_round} "
+            f"({anchor_score:.1f}/100). Revert to the Round {anchor_round} champion "
+            f"code below as your starting point and avoid repeating the regression.\n\n"
+        )
+
     next_prompt = (
-        f"Synthesize an improved bidding policy for the campaign.\n\n"
-        f"Previous Judge Agent Critique & Recommendations:\n"
+        f"Improve the best-performing bidding policy from Round {anchor_round} "
+        f"(Mean Yield Score: {anchor_score:.1f}/100) using targeted, incremental edits "
+        f"rather than rewriting from scratch.\n\n"
+        f"{regression_note}"
+        f"Champion Policy Diagnostics (Round {anchor_round}):\n"
+        f"{anchor_diagnostics}\n\n"
+        f"Champion Policy Code to Edit (Round {anchor_round}):\n"
+        f"```python\n{anchor_code}\n```\n\n"
+        f"Latest Judge Agent Critique & Recommendations (Round {round}):\n"
         f"{recommendations}\n\n"
+        f"Instructions: Preserve what already works in the champion policy above. "
+        f"Make targeted incremental adjustments to address the Judge Agent's "
+        f"diagnostics, then deploy the updated policy via deploy_bidding_policy. "
         f"Goal: Maximize total impressions won by pacing budget across the "
         f"campaign flight without exhausting capital prematurely."
     )
