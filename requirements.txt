@@ -1,0 +1,7 @@
+google-adk==2.7.1
+google-auth
+google-cloud-bigquery
+google-genai
+pydantic
+requests
+black

@@ -11,26 +11,41 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 )
 
-func getPythonCommand(ctx context.Context, args ...string) *exec.Cmd {
-	home, _ := os.UserHomeDir()
-	venvPy := filepath.Join(home, ".virtualenvs", "vibetube-ads", "bin", "python3")
-	var cmd *exec.Cmd
-	unbufferedArgs := append([]string{"-u"}, args...)
-	if _, err := os.Stat(venvPy); err == nil {
-		cmd = exec.CommandContext(ctx, venvPy, unbufferedArgs...)
-	} else if runtime.GOOS != "darwin" {
-		cmd = exec.CommandContext(ctx, "python3", unbufferedArgs...)
-	} else {
-		zshCmd := fmt.Sprintf("source ~/.zshrc 2>/dev/null && (workon vibetube-ads 2>/dev/null || true) && python3 -u %s", strings.Join(args, " "))
-		cmd = exec.CommandContext(ctx, "zsh", "-c", zshCmd)
+func resolvePythonBin() string {
+	if py := strings.TrimSpace(os.Getenv("PYTHON_BIN")); py != "" {
+		if info, err := os.Stat(py); err == nil && !info.IsDir() {
+			return py
+		}
+		if lookedUp, err := exec.LookPath(py); err == nil {
+			return lookedUp
+		}
 	}
 
+	if absLabDir, err := filepath.Abs(getLabDir()); err == nil {
+		repoVenvPy := filepath.Join(filepath.Dir(absLabDir), ".venv", "bin", "python3")
+		if info, err := os.Stat(repoVenvPy); err == nil && !info.IsDir() {
+			return repoVenvPy
+		}
+	}
+
+	if venv := strings.TrimSpace(os.Getenv("VIRTUAL_ENV")); venv != "" {
+		venvPy := filepath.Join(venv, "bin", "python3")
+		if info, err := os.Stat(venvPy); err == nil && !info.IsDir() {
+			return venvPy
+		}
+	}
+
+	return "python3"
+}
+
+func getPythonCommand(ctx context.Context, args ...string) *exec.Cmd {
+	unbufferedArgs := append([]string{"-u"}, args...)
+	cmd := exec.CommandContext(ctx, resolvePythonBin(), unbufferedArgs...)
 	cmd.Env = os.Environ()
 	proj := getGCPProjectID()
 	cmd.Env = append(cmd.Env, "PROJECT_ID="+proj, "GOOGLE_CLOUD_PROJECT="+proj, "PYTHONWARNINGS=ignore", "PYTHONUNBUFFERED=1")

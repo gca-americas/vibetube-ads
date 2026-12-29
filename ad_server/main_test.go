@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -160,3 +162,50 @@ func TestHandleSetupCampaign(t *testing.T) {
 	}
 }
 
+func TestResolvePythonBin(t *testing.T) {
+	tmpRoot := t.TempDir()
+	labDir := filepath.Join(tmpRoot, "agentic_data_engineer")
+	if err := os.MkdirAll(labDir, 0755); err != nil {
+		t.Fatalf("failed to create lab dir: %v", err)
+	}
+
+	makeFakePy := func(path string) string {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatalf("failed to create dir for %s: %v", path, err)
+		}
+		if err := os.WriteFile(path, []byte("#!/bin/sh\n"), 0755); err != nil {
+			t.Fatalf("failed to write fake python %s: %v", path, err)
+		}
+		return path
+	}
+
+	t.Setenv("LAB_DIR", labDir)
+	t.Setenv("PYTHON_BIN", "")
+	t.Setenv("VIRTUAL_ENV", "")
+
+	// 4. Fallback to python3 when nothing else exists
+	if got := resolvePythonBin(); got != "python3" {
+		t.Fatalf("expected fallback 'python3', got %q", got)
+	}
+
+	// 3. VIRTUAL_ENV/bin/python3
+	activeVenv := filepath.Join(tmpRoot, "active-venv")
+	activePy := makeFakePy(filepath.Join(activeVenv, "bin", "python3"))
+	t.Setenv("VIRTUAL_ENV", activeVenv)
+	if got := resolvePythonBin(); got != activePy {
+		t.Fatalf("expected VIRTUAL_ENV python %q, got %q", activePy, got)
+	}
+
+	// 2. <repo>/.venv/bin/python3 takes precedence over VIRTUAL_ENV
+	repoPy := makeFakePy(filepath.Join(tmpRoot, ".venv", "bin", "python3"))
+	if got := resolvePythonBin(); got != repoPy {
+		t.Fatalf("expected repo .venv python %q, got %q", repoPy, got)
+	}
+
+	// 1. PYTHON_BIN takes precedence over everything
+	explicitPy := makeFakePy(filepath.Join(tmpRoot, "custom", "bin", "python3"))
+	t.Setenv("PYTHON_BIN", explicitPy)
+	if got := resolvePythonBin(); got != explicitPy {
+		t.Fatalf("expected PYTHON_BIN %q, got %q", explicitPy, got)
+	}
+}

@@ -203,19 +203,43 @@ if command -v gcloud &>/dev/null && [ -n "$GOOGLE_CLOUD_PROJECT" ]; then
   ) &
 fi
 
-PYTHON_BIN="python3"
-if [ -f "$HOME/.virtualenvs/vibetube-ads/bin/python3" ]; then
-  PYTHON_BIN="$HOME/.virtualenvs/vibetube-ads/bin/python3"
+# 2. Resolve or create Python virtual environment and install requirements idempotently
+USING_REPO_VENV=0
+if [ -n "${VIRTUAL_ENV:-}" ] && [ -x "$VIRTUAL_ENV/bin/python3" ]; then
+  VENV_DIR="$VIRTUAL_ENV"
+  PYTHON_BIN="$VIRTUAL_ENV/bin/python3"
+  echo "ℹ️  Using active Python virtual environment: $VENV_DIR"
+else
+  VENV_DIR="$ROOT_DIR/.venv"
+  USING_REPO_VENV=1
+  if [ ! -x "$VENV_DIR/bin/python3" ]; then
+    if ! command -v python3 &>/dev/null; then
+      echo "❌ Error: python3 is required but was not found on PATH."
+      exit 1
+    fi
+    echo ""
+    echo "Creating Python virtual environment at $VENV_DIR..."
+    python3 -m venv "$VENV_DIR"
+  fi
+  PYTHON_BIN="$VENV_DIR/bin/python3"
+fi
+export PYTHON_BIN
+
+REQ_FILE="$ROOT_DIR/requirements.txt"
+REQ_STAMP="$VENV_DIR/.requirements.sha256"
+if [ -f "$REQ_FILE" ]; then
+  REQ_HASH="$("$PYTHON_BIN" -c "import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())" "$REQ_FILE")"
+  INSTALLED_HASH="$(cat "$REQ_STAMP" 2>/dev/null || true)"
+  if [ "$REQ_HASH" != "$INSTALLED_HASH" ]; then
+    echo ""
+    echo "Installing Python dependencies from requirements.txt..."
+    "$PYTHON_BIN" -m pip install -r "$REQ_FILE"
+    printf '%s\n' "$REQ_HASH" > "$REQ_STAMP"
+  fi
 fi
 
-# 2. Ensure google-adk is pinned to version 2.7.1
-if command -v "$PYTHON_BIN" &>/dev/null; then
-  CURRENT_ADK_VER=$("$PYTHON_BIN" -c "import google.adk; print(getattr(google.adk, '__version__', ''))" 2>/dev/null || true)
-  if [ "$CURRENT_ADK_VER" != "2.7.1" ]; then
-    echo ""
-    echo "Upgrading google-adk to version 2.7.1..."
-    "$PYTHON_BIN" -m pip install --quiet --upgrade "google-adk==2.7.1" 2>/dev/null || true
-  fi
+if [ "$USING_REPO_VENV" -eq 1 ]; then
+  echo "ℹ️  Python venv ready. Activate in your shell with: source .venv/bin/activate"
 fi
 
 # Ensure log and pid directories exist
@@ -301,7 +325,7 @@ else
 
   echo "Starting Ad Ops Workbench on port 3000 in the background..."
   cd "$ROOT_DIR/ad_ops_workbench"
-  FRONTEND_PID=$(python3 -c "import subprocess; p = subprocess.Popen(['./node_modules/.bin/vite', '--host', '0.0.0.0', '--port', '3000'], start_new_session=True, stdin=subprocess.DEVNULL, stdout=open('$ROOT_DIR/logs/frontend.log', 'w'), stderr=subprocess.STDOUT); print(p.pid)")
+  FRONTEND_PID=$("$PYTHON_BIN" -c "import subprocess; p = subprocess.Popen(['./node_modules/.bin/vite', '--host', '0.0.0.0', '--port', '3000'], start_new_session=True, stdin=subprocess.DEVNULL, stdout=open('$ROOT_DIR/logs/frontend.log', 'w'), stderr=subprocess.STDOUT); print(p.pid)")
   echo "$FRONTEND_PID" > "$ROOT_DIR/.pids/frontend.pid"
 
   # Disown to detach processes from current terminal session
@@ -335,6 +359,11 @@ else
   echo "     tail -f logs/frontend.log"
   echo "     tail -f logs/bigquery_init.log"
   echo ""
+  if [ "$USING_REPO_VENV" -eq 1 ]; then
+    echo "  🐍 Python Virtual Environment:"
+    echo "     source .venv/bin/activate"
+    echo ""
+  fi
   echo "  🛑 Stop Services:"
   echo "     ./scripts/stop.sh"
   echo "=================================================="
