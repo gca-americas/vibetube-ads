@@ -4,7 +4,8 @@
 *.swp
 *~
 
-# Python cache
+# Python cache & virtual environments
+.venv/
 __pycache__/
 *.py[cod]
 *$py.class

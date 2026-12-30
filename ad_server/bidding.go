@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 )
@@ -186,12 +185,7 @@ print(json.dumps({"new_bid": round(float(_NEW_BID), 2)}))
 	_, _ = tmpScript.WriteString(fullScript)
 	_ = tmpScript.Close()
 
-	var cmd *exec.Cmd
-	if runtime.GOOS != "darwin" {
-		cmd = exec.CommandContext(ctx, "python3", tmpScript.Name())
-	} else {
-		cmd = exec.CommandContext(ctx, "zsh", "-c", fmt.Sprintf("source ~/.zshrc 2>/dev/null && (workon vibetube-ads 2>/dev/null || true) && python3 %s", tmpScript.Name()))
-	}
+	cmd := exec.CommandContext(ctx, resolvePythonBin(), tmpScript.Name())
 	cmd.Dir = getLabDir()
 	cmd.Stdin = bytes.NewReader(payloadBytes)
 	var outBuf, errBuf bytes.Buffer
@@ -247,12 +241,7 @@ func validatePythonCode(code string) map[string]interface{} {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	var cmd *exec.Cmd
-	if runtime.GOOS != "darwin" {
-		cmd = exec.CommandContext(ctx, "python3", "-m", "lib.validator")
-	} else {
-		cmd = exec.CommandContext(ctx, "zsh", "-c", "source ~/.zshrc 2>/dev/null && (workon vibetube-ads 2>/dev/null || true) && python3 -m lib.validator")
-	}
+	cmd := exec.CommandContext(ctx, resolvePythonBin(), "-m", "lib.validator")
 	cmd.Dir = getLabDir()
 	cmd.Stdin = strings.NewReader(code)
 	var outBuf bytes.Buffer
@@ -291,10 +280,10 @@ func (s *Server) HandleGetBiddingScript(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"exists":     false,
-			"filename":   filename,
-			"script":     "",
-			"message":    fmt.Sprintf("Policy file %s not found on disk: %v", filename, err),
+			"exists":   false,
+			"filename": filename,
+			"script":   "",
+			"message":  fmt.Sprintf("Policy file %s not found on disk: %v", filename, err),
 		})
 		return
 	}
