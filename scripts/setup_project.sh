@@ -9,7 +9,8 @@
 # Safe to re-run. A second run reuses the project recorded in
 # ~/project_id.txt instead of creating another one.
 #
-# It never prompts. Every failure exits non-zero with a fix to try.
+# Only prompts interactively when multiple open billing accounts exist (set
+# BILLING_ACCOUNT_ID to skip prompting). Every failure exits non-zero with a fix to try.
 set -euo pipefail
 
 PROJECT_FILE="$HOME/project_id.txt"
@@ -167,16 +168,76 @@ if [ -z "$BILLING_LIST" ]; then
         "  gcloud auth list"
 fi
 
-GDP_LINE="$(printf '%s\n' "$BILLING_LIST" \
-    | grep -iE '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}\][[:space:]]*GDP[[:space:]]+Credit:' \
-    | sort -r | head -1 || true)"
+OPEN_ACCOUNTS=()
+while IFS= read -r line; do
+    [ -n "$line" ] && OPEN_ACCOUNTS+=("$line")
+done <<< "$BILLING_LIST"
 
-if [ -n "$GDP_LINE" ]; then
-    ACCOUNT_LINE="$GDP_LINE"
-    info "using the newest GDP Credit account"
+ACCOUNT_LINE=""
+if [ -n "${BILLING_ACCOUNT_ID:-}" ]; then
+    WANTED_ID="${BILLING_ACCOUNT_ID#billingAccounts/}"
+    for line in "${OPEN_ACCOUNTS[@]}"; do
+        candidate_name="${line##*$'\t'}"
+        candidate_id="${candidate_name#billingAccounts/}"
+        if [ "$candidate_id" = "$WANTED_ID" ]; then
+            ACCOUNT_LINE="$line"
+            break
+        fi
+    done
+    if [ -z "$ACCOUNT_LINE" ]; then
+        die "BILLING_ACCOUNT_ID '$BILLING_ACCOUNT_ID' was not found among your open billing accounts." \
+            "Run this to see your open billing accounts:" \
+            "  gcloud billing accounts list --filter='open=true'"
+    fi
+    info "using billing account from BILLING_ACCOUNT_ID"
 else
-    ACCOUNT_LINE="$(printf '%s\n' "$BILLING_LIST" | head -1)"
-    info "no GDP Credit account found — using your open billing account"
+    GDP_LINE="$(printf '%s\n' "$BILLING_LIST" \
+        | grep -iE '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}\][[:space:]]*GDP[[:space:]]+Credit:' \
+        | sort -r | head -1 || true)"
+
+    if [ -n "$GDP_LINE" ]; then
+        ACCOUNT_LINE="$GDP_LINE"
+        info "using the newest GDP Credit account"
+    elif [ "${#OPEN_ACCOUNTS[@]}" -eq 1 ]; then
+        ACCOUNT_LINE="${OPEN_ACCOUNTS[0]}"
+        info "no GDP Credit account found — using your open billing account"
+    else
+        ACCOUNT_MENU=()
+        for i in "${!OPEN_ACCOUNTS[@]}"; do
+            line="${OPEN_ACCOUNTS[$i]}"
+            cname="${line##*$'\t'}"
+            cid="${cname#billingAccounts/}"
+            cdisplay="${line%%$'\t'*}"
+            ACCOUNT_MENU+=("  $((i + 1))) ${cdisplay} (${cid})")
+        done
+
+        if [ -t 0 ]; then
+            info "multiple open billing accounts found — choose one:"
+            for item in "${ACCOUNT_MENU[@]}"; do
+                printf '%s\n' "$item"
+            done
+            while true; do
+                printf '  Select a billing account [1-%d]: ' "${#OPEN_ACCOUNTS[@]}"
+                if ! read -r choice; then
+                    die "No billing account selected." \
+                        "Re-run and pick a number, or specify one explicitly:" \
+                        "  BILLING_ACCOUNT_ID=<ID> ./scripts/setup_project.sh"
+                fi
+                if [[ "$choice" =~ ^[1-9][0-9]*$ ]] && [ "$choice" -le "${#OPEN_ACCOUNTS[@]}" ]; then
+                    ACCOUNT_LINE="${OPEN_ACCOUNTS[$((choice - 1))]}"
+                    break
+                fi
+                warn "Invalid selection '$choice' — enter a number between 1 and ${#OPEN_ACCOUNTS[@]}."
+            done
+        else
+            die "Multiple open billing accounts found and stdin is not interactive." \
+                "Available open billing accounts:" \
+                "${ACCOUNT_MENU[@]}" \
+                "" \
+                "Re-run with the billing account ID you want to use:" \
+                "  BILLING_ACCOUNT_ID=<ID> ./scripts/setup_project.sh"
+        fi
+    fi
 fi
 
 ACCOUNT_NAME="${ACCOUNT_LINE##*$'\t'}"
